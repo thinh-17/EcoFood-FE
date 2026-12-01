@@ -51,7 +51,10 @@ export function validateProductStep(form, step, isUpdate = false) {
     // — only validate its format when editing an already-created product.
     if (isUpdate && !/^[a-z\d][a-z\d._-]{0,63}$/i.test(form.code.trim())) throw new Error("Product code requires 1–64 letters, digits, dots, underscores or hyphens.");
     if (!form.category.trim()) throw new Error("Category is required.");
-    if (form.imageUrl.trim()) {
+    // An uploaded image's fileId (see ImageUploadField/FileStorageService) is
+    // a bare 24-char hex ObjectId, not a URL — accepted as-is, same relaxation
+    // as the backend's ProductValidation.validateDefinition.
+    if (form.imageUrl.trim() && !/^[0-9a-f]{24}$/i.test(form.imageUrl.trim())) {
       let valid = false;
       try { const url = new URL(form.imageUrl.trim()); valid = ["http:", "https:"].includes(url.protocol) && Boolean(url.hostname); } catch { /* Report a field error below. */ }
       if (!valid) throw new Error("Product image must be an HTTP(S) URL.");
