@@ -1,4 +1,5 @@
 import { FeedbackMessage } from "../../../components/FeedbackMessage.jsx";
+import { ImageUploadField } from "../../../components/ImageUploadField.jsx";
 import { ProductUnitInput } from "./ProductUnitInput.jsx";
 import { ProductCategoryInput } from "./ProductCategoryInput.jsx";
 import { useEffect, useState } from "react";
@@ -75,8 +76,7 @@ export function ProductForm({ product, scope, onSaved, onCancel, onBusyChange, o
           <div className="product-grid"><label className={touched.name && !form.name.trim() ? "fe-field-invalid" : ""}>Product name *<input value={form.name} onChange={(e) => set("name", e.target.value)} onBlur={touch("name")} />{touched.name && !form.name.trim() && <span className="fe-field-error">Product name is required.</span>}</label>{savedProduct?.code && <label>Product code<input disabled value={savedProduct.code} /><small>Auto-generated at creation.</small></label>}</div>
           <div className="product-grid"><ProductCategoryInput value={form.category} onChange={(value) => set("category", value)} /><label>Product type<input disabled value={PRODUCT_TYPES[form.type]} /></label></div>
           <label>Description<textarea rows={3} value={form.description} onChange={(e) => set("description", e.target.value)} /></label>
-          <label>Product image URL<input type="url" value={form.imageUrl} placeholder="https://..." onChange={(e) => set("imageUrl", e.target.value)} /><small>Optional HTTP(S) link to the product image.</small></label>
-          {/^https?:\/\//i.test(form.imageUrl) && <img className="product-preview" src={form.imageUrl} alt="Product preview" />}
+          <ImageUploadField label="Product image" value={form.imageUrl} onChange={(fileId) => set("imageUrl", fileId)} />
         </>}
         {step === 2 && <>
           <div className="product-section-heading"><h3>Ingredients ({form.ingredients.length})</h3><div className="product-inline-actions"><button type="button" onClick={() => set("ingredients", [...form.ingredients, { name: "", quantity: "", unit: "g", note: "" }])}>+ Add ingredient</button></div></div>

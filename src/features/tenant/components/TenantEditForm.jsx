@@ -1,4 +1,5 @@
 import { FeedbackMessage } from "../../../components/FeedbackMessage.jsx";
+import { ImageUploadField } from "../../../components/ImageUploadField.jsx";
 import { useState } from "react";
 
 import { CoreTabs } from "@thinh-17/fe-core";
@@ -153,10 +154,11 @@ export function TenantEditForm({ tenant, onCancel, onSaved }) {
             <input className="fe-input" value={tenant.domainUrl || ""} disabled />
           </label>
 
-          <label className="fe-field">
-            Logo URL
-            <input className="fe-input" value={form.logoUrl} onChange={handleChange("logoUrl")} />
-          </label>
+          <ImageUploadField
+            label="Logo"
+            value={form.logoUrl}
+            onChange={(fileId) => setForm((previous) => ({ ...previous, logoUrl: fileId }))}
+          />
         </div>
       )}
 
