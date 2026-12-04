@@ -18,9 +18,12 @@ export async function getEligibleTenants() {
 
 // POST /api/v1/tenants — TenantController.onboardTenant. Creates the
 // tenant's Keycloak realm + client AND its first (admin/owner) user in one
-// call; returns 201 with TenantOnboardResponse.
+// call; returns 201 with TenantOnboardResponse. Given its own, longer
+// timeout — realm/client/role/SMTP setup plus a JWKS warm-up fetch is a lot
+// of sequential Keycloak admin-API round trips, routinely past apiClient's
+// shared 20s default.
 export async function onboardTenant(payload) {
-  const response = await apiClient.post("/api/v1/tenants", payload);
+  const response = await apiClient.post("/api/v1/tenants", payload, { timeout: 90_000 });
   return unwrapData(response);
 }
 
