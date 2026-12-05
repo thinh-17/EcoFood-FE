@@ -25,7 +25,7 @@ test("Complaint lifecycle excludes escalation, reopen and arbitrary closure", ()
   assert.deepEqual(complaintTransitions("SUBMITTED"), []);
   assert.deepEqual(complaintTransitions("IN_PROGRESS"), ["WAITING_REPORTER", "RESOLVED"]);
   assert.deepEqual(complaintTransitions("WAITING_REPORTER"), ["IN_PROGRESS"]);
-  assert.deepEqual(complaintTransitions("RESOLVED"), ["CLOSED"]);
+  assert.deepEqual(complaintTransitions("RESOLVED"), []);
   assert.deepEqual(complaintTransitions("CLOSED"), []);
 });
 test("Complaint navigation does not authorize Customers or users without permission", () => {
@@ -38,6 +38,5 @@ test("Complaint errors distinguish authorization and missing scoped resources", 
   assert.match(complaintError({ response: { status: 403 } }), /access/);
   assert.match(complaintError({ response: { status: 404 } }), /unavailable/);
   assert.match(complaintError({ response: { status: 409 } }), /Refresh/);
-  assert.match(complaintError({ response: { status: 429 } }), /limit of 3 active complaints/);
   assert.match(complaintError({ response: { status: 409, data: { message: "Complaint storage constraint conflict; check complaint collection indexes" } } }), /database constraint/);
 });

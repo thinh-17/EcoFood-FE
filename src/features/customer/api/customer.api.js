@@ -11,6 +11,14 @@ export const customerApi = {
   profile: () => apiClient.get("/api/v1/customers/me").then(unwrapData),
   update: (profile) => apiClient.put("/api/v1/customers/me", { firstName: profile.firstName, lastName: profile.lastName, revision: profile.revision }).then(unwrapData),
   invoices: (page) => apiClient.get("/api/v1/customers/me/invoices", { params: { page, size: 20 } }).then(unwrapData),
+  allInvoices: async () => {
+    const all = [];
+    for (let page = 0; ; page += 1) {
+      const result = await apiClient.get("/api/v1/customers/me/invoices", { params: { page, size: 100 } }).then(unwrapData);
+      all.push(...result.content);
+      if (!result.hasNext) return all;
+    }
+  },
   invoice: (id) => apiClient.get(`/api/v1/customers/me/invoices/${encodeURIComponent(id)}`).then(unwrapData),
   claim: (token) => apiClient.post("/api/v1/customers/me/invoices/claim", { token }).then(unwrapData),
 };

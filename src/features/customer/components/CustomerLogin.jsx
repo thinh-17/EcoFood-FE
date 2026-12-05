@@ -16,8 +16,8 @@ export function CustomerLogin({ tenant, token = "", invoiceId = "" }) {
   const effectiveTenant = tenant || defaultTenant.data?.tenantId;
   const config = useQuery({ queryKey: ["customer-login", effectiveTenant],
     queryFn: () => customerApi.config(effectiveTenant), enabled: !!effectiveTenant, retry: false });
-  async function begin(register) {
-    try { setError(""); await startCustomerAuth(config.data, register, token, invoiceId); }
+  async function begin() {
+    try { setError(""); await startCustomerAuth(config.data, false, token, invoiceId); }
     catch (failure) { setError(customerError(failure)); }
   }
   if (!effectiveTenant) {
@@ -33,10 +33,8 @@ export function CustomerLogin({ tenant, token = "", invoiceId = "" }) {
       <p>{token ? "Sign in as a Customer to confirm the invoice link and receive a confirmation email."
         : "Sign-in and email verification are handled by Keycloak."}</p>
       <div className="customer-actions">
-        <CoreButton onClick={() => begin(false)}>Log in{token ? " & link invoice" : ""}</CoreButton>
-        <CoreButton variant="secondary" disabled={!config.data.registrationEnabled} onClick={() => begin(true)}>Register as Customer</CoreButton>
+        <CoreButton onClick={() => begin()}>Log in{token ? " & link invoice" : ""}</CoreButton>
       </div>
-      {!config.data.registrationEnabled && <small>This tenant hasn&apos;t enabled new Customer registration.</small>}
     </>}
   </CoreCard>;
 }
