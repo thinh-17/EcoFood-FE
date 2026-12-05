@@ -1,19 +1,20 @@
 import { FeedbackMessage } from "../../../components/FeedbackMessage.jsx";
 import { CoreLoadingState } from "@thinh-17/fe-core";
 import { CorePagination as Pagination } from "@thinh-17/fe-core";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { CurrencySelect } from "../../../components/CurrencySelect.jsx";
 import { keepPreviousData, useMutation, useQuery } from "@tanstack/react-query";
-import { CoreMultiSelect, CoreSelect } from "@thinh-17/fe-core";
+import { CoreMultiSelect } from "@thinh-17/fe-core";
 import { CoreButton } from "@thinh-17/fe-core";
 import { useDebouncedValue } from "../../../hooks/useDebouncedValue.js";
 import { useTouched } from "../../../hooks/useTouched.js";
 import {
   createProposition,
   updateProposition,
+  addProductToProposition,
   propositionTenantDirectory,
 } from "../api/proposition.api.js";
-import { listProducts } from "../../product/api/product.api.js";
+import { listProducts, getProduct } from "../../product/api/product.api.js";
 import {
   errorMessage,
   propositionFormState,
@@ -44,7 +45,7 @@ export function PropositionForm({
 }) {
   const [form, setForm] = useState(() => {
     const state = propositionFormState(proposition, options.defaultCurrency);
-    return presetSource ? { ...state, source: presetSource } : state;
+    return presetSource ? { ...state, source: [presetSource] } : state;
   });
   const [step, setStep] = useState(0);
   const { touched, touch, touchAll } = useTouched();
@@ -78,8 +79,29 @@ export function PropositionForm({
         signal,
       ),
     placeholderData: keepPreviousData,
-    enabled: !proposition && !presetSource,
   });
+  // Names for a Proposition's already-linked Products — the Proposition
+  // response only carries ids (same gap PlanForm's own `products` query
+  // works around for its source picker).
+  const existingProducts = useQuery({
+    queryKey: ["propositions", proposition?.id, "products"],
+    queryFn: ({ signal }) =>
+      Promise.all(
+        (proposition.productIds ?? []).map((productId) =>
+          getProduct(productId, signal),
+        ),
+      ),
+    enabled: Boolean(proposition),
+  });
+  // Seed form.source with the Proposition's already-linked Products (with
+  // names) once resolved — editing never starts with an empty picker.
+  useEffect(() => {
+    if (existingProducts.isSuccess && proposition && form.source.length === 0)
+      set("source")(
+        existingProducts.data.map((row) => ({ productId: row.id, name: row.name })),
+      );
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [existingProducts.isSuccess]);
   function handleSearchChange(event) {
     setSearch(event.target.value);
     setHasSearched(true);
@@ -88,18 +110,29 @@ export function PropositionForm({
   const set = (key) => (value) =>
     setForm((previous) => ({ ...previous, [key]: value }));
   const mutation = useMutation({
-    mutationFn: (body) =>
-      proposition
-        ? updateProposition(proposition.id, body)
-        : createProposition(body),
+    mutationFn: async (body) => {
+      if (!proposition) return createProposition(body);
+      const updated = await updateProposition(proposition.id, body);
+      // The product list only ever grows here — anything already on
+      // proposition.productIds is locked in the picker below, so the only
+      // ids that can differ are newly checked ones to append.
+      const existingIds = proposition.productIds ?? [];
+      const newProductIds = form.source
+        .map((item) => item.productId)
+        .filter((id) => !existingIds.includes(id));
+      let result = updated;
+      for (const productId of newProductIds)
+        result = await addProductToProposition(proposition.id, productId);
+      return result;
+    },
     onSuccess: onSaved,
   });
   // Shared by "Next" (leaving step 0) and the final save — the same
   // Tenant Directory/country checks either way, just gating navigation vs.
   // gating the actual mutation.
   function validateGeneralInformation() {
-    if (!proposition && !form.source)
-      throw new Error("Select a Product.");
+    if (!proposition && !form.source?.length)
+      throw new Error("Select at least one Product.");
     if (!form.name.trim()) throw new Error("Proposition name is required.");
     if (!directory.isSuccess)
       throw new Error("Load the Tenant Directory before saving.");
@@ -196,87 +229,117 @@ export function PropositionForm({
           {step === 0 && (
             <>
               <h3>Product</h3>
-              {proposition ? (
-                <p className="prop-source">Product {proposition.productId}</p>
-              ) : presetSource ? (
-                <p className="prop-source">{presetSource.name}</p>
-              ) : (
-                <>
-                  <input
-                    type="search"
-                    className="fe-input prop-source-search"
-                    placeholder="Search products by name..."
-                    aria-label="Search products"
-                    value={search}
-                    onChange={handleSearchChange}
-                  />
-                  {sources.isError && (
-                    <FeedbackMessage error={sources.error}>
-                      {errorMessage(sources.error)}{" "}
-                      <CoreButton
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => sources.refetch()}
-                      >
-                        Retry
-                      </CoreButton>
-                    </FeedbackMessage>
-                  )}
-                  <label
-                    className={
-                      touched.source && !form.source ? "fe-field-invalid" : ""
-                    }
+              {proposition && existingProducts.isError && (
+                <FeedbackMessage error={existingProducts.error}>
+                  {errorMessage(existingProducts.error)}{" "}
+                  <CoreButton
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => existingProducts.refetch()}
                   >
-                    Product *
-                    <CoreSelect
-                      disabled={sources.isPending || sources.isError}
-                      value={form.source?.productId ?? ""}
-                      onChange={(value) => {
-                        const row = (sources.data?.content ?? []).find(
-                          (item) => item.id === value,
-                        );
-                        set("source")(
-                          row ? { productId: row.id, name: row.name } : null,
-                        );
-                      }}
-                      onBlur={touch("source")}
-                      options={[
-                        {
-                          value: "",
-                          label: sources.isPending
-                            ? "Loading products..."
-                            : "Select a product",
-                        },
-                        ...(form.source &&
-                        !sources.data?.content?.some(
-                          (row) => row.id === form.source.productId,
+                    Retry
+                  </CoreButton>
+                </FeedbackMessage>
+              )}
+              {!proposition && (
+                <input
+                  type="search"
+                  className="fe-input prop-source-search"
+                  placeholder="Search products by name..."
+                  aria-label="Search products"
+                  value={search}
+                  onChange={handleSearchChange}
+                />
+              )}
+              {sources.isError && (
+                <FeedbackMessage error={sources.error}>
+                  {errorMessage(sources.error)}{" "}
+                  <CoreButton
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => sources.refetch()}
+                  >
+                    Retry
+                  </CoreButton>
+                </FeedbackMessage>
+              )}
+              <label
+                className={
+                  touched.source && !form.source?.length
+                    ? "fe-field-invalid"
+                    : ""
+                }
+              >
+                Products *
+                <CoreMultiSelect
+                  disabled={
+                    sources.isPending ||
+                    sources.isError ||
+                    (proposition && (existingProducts.isPending || existingProducts.isError))
+                  }
+                  selected={form.source.map((item) => item.productId)}
+                  onChange={(values) => {
+                    const rows = sources.data?.content ?? [];
+                    // Already-linked Products (proposition.productIds) can
+                    // only ever be added to here, never removed — Plans may
+                    // already be bound to one, so dropping it would strand
+                    // them. Re-merge any the picker just unchecked.
+                    const kept = proposition
+                      ? Array.from(
+                          new Set([...(proposition.productIds ?? []), ...values]),
                         )
-                          ? [
-                              {
-                                value: form.source.productId,
-                                label: form.source.name ?? form.source.productId,
-                              },
-                            ]
-                          : []),
-                        ...(sources.data?.content ?? []).map((row) => ({
-                          value: row.id,
-                          label: row.code ? `${row.name} (${row.code})` : row.name,
-                        })),
-                      ]}
-                    />
-                    {touched.source && !form.source && (
-                      <span className="fe-field-error">
-                        Product is required.
-                      </span>
-                    )}
-                  </label>
-                  {sources.data?.totalPages > 1 && (
-                    <Pagination page={page} totalPages={sources.data.totalPages} hasNext={page + 1 < sources.data.totalPages} onPageChange={setPage} disabled={sources.isFetching} label="Source product pagination" />
-                  )}
-                  {sources.isSuccess && !sources.data?.content?.length && (
-                    <p className="prop-muted">No approved product version found.</p>
-                  )}
-                </>
+                      : values;
+                    set("source")(
+                      kept.map((value) => {
+                        const existing = form.source.find(
+                          (item) => item.productId === value,
+                        );
+                        if (existing) return existing;
+                        const row = rows.find((item) => item.id === value);
+                        return row
+                          ? { productId: row.id, name: row.name }
+                          : { productId: value, name: value };
+                      }),
+                    );
+                  }}
+                  onBlur={touch("source")}
+                  options={[
+                    ...form.source
+                      .filter(
+                        (item) =>
+                          !sources.data?.content?.some(
+                            (row) => row.id === item.productId,
+                          ),
+                      )
+                      .map((item) => ({
+                        value: item.productId,
+                        label: item.name ?? item.productId,
+                      })),
+                    ...(sources.data?.content ?? []).map((row) => ({
+                      value: row.id,
+                      label: row.code ? `${row.name} (${row.code})` : row.name,
+                    })),
+                  ]}
+                  placeholder="Select products..."
+                  searchPlaceholder="Search products..."
+                />
+                {touched.source && !form.source?.length && (
+                  <span className="fe-field-error">
+                    Select at least one Product.
+                  </span>
+                )}
+              </label>
+              {proposition && (
+                <p className="prop-muted">
+                  Already-linked products stay selected — existing Plans may
+                  depend on them. Pick more to add them to this Proposition.
+                </p>
+              )}
+              {sources.data?.totalPages > 1 && (
+                <Pagination page={page} totalPages={sources.data.totalPages} hasNext={page + 1 < sources.data.totalPages} onPageChange={setPage} disabled={sources.isFetching} label="Source product pagination" />
+              )}
+              {sources.isSuccess && !sources.data?.content?.length && (
+                <p className="prop-muted">No approved product version found.</p>
               )}
               <h2>Commercial definition</h2>
               <div className="prop-grid">
@@ -493,12 +556,11 @@ export function PropositionForm({
               <h2>Review</h2>
               <dl className="prop-facts">
                 <div>
-                  <dt>Product</dt>
+                  <dt>Products</dt>
                   <dd>
-                    {presetSource?.name ??
-                      form.source?.name ??
-                      proposition?.productId ??
-                      "—"}
+                    {form.source?.length
+                      ? form.source.map((item) => item.name ?? item.productId).join(", ")
+                      : (proposition?.productIds ?? []).join(", ") || "—"}
                   </dd>
                 </div>
                 <div>

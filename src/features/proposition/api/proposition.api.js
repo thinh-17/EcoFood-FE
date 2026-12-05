@@ -31,6 +31,10 @@ export const createProposition = async (body) =>
   unwrapData(await apiClient.post(base, body));
 export const updateProposition = async (id, body) =>
   unwrapData(await apiClient.put(path(id), body));
+// Appends one more Product to this Proposition's product list — additive
+// only, there's no remove (see PropositionServiceImpl.addProduct).
+export const addProductToProposition = async (id, productId) =>
+  unwrapData(await apiClient.post(`${path(id)}/products`, { productId }));
 export const savePlan = async (id, planId, body) =>
   planId
     ? unwrapData(
