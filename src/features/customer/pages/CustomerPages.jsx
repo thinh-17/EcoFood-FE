@@ -7,7 +7,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { CoreCard, CoreTable } from "@thinh-17/fe-core";
 import { CoreButton } from "@thinh-17/fe-core";
 import { PageHeader as CorePageHeader } from "../../../components/PageHeader.jsx";
-import { FiFileText, FiLink } from "react-icons/fi";
+import { FiFileText, FiLink, FiMessageSquare } from "react-icons/fi";
 import { useAuthStore } from "../../auth/store/authStore.js";
 import { customerApi as api } from "../api/customer.api.js";
 import { finishCustomerAuth } from "../lib/customerAuth.js";
@@ -24,7 +24,7 @@ export function CustomerLoginPage() {
       <CorePageHeader
         eyebrow="EcoFood Platform / Customer"
         title="Customer Login"
-        description="Sign in or register through Keycloak."
+        description="Sign in through Keycloak."
       />
       <CustomerLogin tenant={params.get("tenant") || tenant} />
     </main>
@@ -178,6 +178,7 @@ export function CustomerPortalPage() {
   const currentTenant = useAuthStore((s) => s.tenantId);
   const [params] = useSearchParams();
   const { invoiceId } = useParams();
+  const navigate = useNavigate();
   const profile = useCustomerProfile();
   const [page, setPage] = useState(0);
   const history = useQuery({
@@ -196,9 +197,8 @@ export function CustomerPortalPage() {
     {
       accessorKey: "id",
       header: "Invoice",
-      cell: ({ row }) => (
-        <Link to={customerInvoicePath(row.original.id, profile.data.tenantId)}>{row.original.id}</Link>
-      ),
+      // The button keeps the row reachable by keyboard; its click bubbles to onRowClick.
+      cell: ({ row }) => <button type="button" className="customer-row-id">{row.original.id}</button>,
     },
     { accessorKey: "receivedAt", header: "Received date", cell: ({ getValue }) => date(getValue()) },
     {
@@ -245,6 +245,7 @@ export function CustomerPortalPage() {
                   columns={invoiceColumns}
                   data={history.data?.content ?? []}
                   loading={history.isPending}
+                  onRowClick={(row) => navigate(customerInvoicePath(row.id, profile.data.tenantId))}
                   emptyTitle="No linked invoices yet — scan a QR code at checkout to save one to your account."
                 />
                 <Pagination page={page} hasNext={history.data?.hasNext} onPageChange={setPage} disabled={history.isFetching} label="Purchase history pagination" />
@@ -255,10 +256,17 @@ export function CustomerPortalPage() {
           {invoiceId && detail.data && (
             <>
               <InvoiceContent invoice={detail.data} />
-              <Link to={`/customer/complaints?invoiceId=${encodeURIComponent(invoiceId)}`}>
-                File a Service complaint about this invoice
-              </Link>
-              <p>The confirmation email is sent asynchronously after linking. Reopening this page won&apos;t resend it.</p>
+              <CoreCard className="customer-panel customer-help">
+                <span className="customer-help__symbol"><FiMessageSquare size={22} aria-hidden="true" /></span>
+                <div className="customer-help__text">
+                  <h2>Need help with this invoice?</h2>
+                  <p>File a service complaint and track the response in Customer Care.</p>
+                </div>
+                <CoreButton onClick={() => navigate(`/customer/complaints?invoiceId=${encodeURIComponent(invoiceId)}`)}>
+                  File a complaint
+                </CoreButton>
+              </CoreCard>
+              <small>The confirmation email is sent asynchronously after linking. Reopening this page won&apos;t resend it.</small>
             </>
           )}
         </>

@@ -31,3 +31,5 @@ dist-ssr
 .cache/
 playwright-report/
 test-results/
+.$usecase_diagram.drawio.bkp
+usecase_diagram.drawio
