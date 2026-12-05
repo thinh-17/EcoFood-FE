@@ -80,7 +80,6 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--fnb-accent); }
   border: 1px solid var(--fnb-line);
   background: var(--fnb-canvas);
 }
-.image-upload-field__status {
-  color: var(--fnb-muted);
-  font-size: 12px;
+.image-upload-field__trigger {
+  align-self: flex-start;
 }
