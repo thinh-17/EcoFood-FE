@@ -107,8 +107,11 @@ export function propositionFormState(p, fallback = "USD") {
   const revenueStart = p?.createdAt ?? new Date().toISOString();
   return {
     // Only meaningful for creation (p is null there); editing an existing
-    // Proposition never reads form.source (its Product binding is fixed).
-    source: null,
+    // Proposition never reads form.source (its product list only grows via
+    // addProductToProposition, not through this form). An array of
+    // {productId, name} — a Proposition can be created from multiple
+    // Products now.
+    source: [],
     name: d?.name ?? "",
     description: d?.description ?? "",
     brandId: d?.brandId ?? "",
@@ -179,8 +182,8 @@ export function propositionPayload(form, existing) {
     throw new Error(
       "Enterprise, Platform and Partner profit shares must total 100%.",
     );
-  if (!existing && !form.source)
-    throw new Error("Select a Product.");
+  if (!existing && !form.source?.length)
+    throw new Error("Select at least one Product.");
   const definition = {
     name: form.name.trim(),
     description: form.description.trim(),
@@ -218,7 +221,7 @@ export function propositionPayload(form, existing) {
   return existing
     ? { expectedRevision: existing.revision, definition }
     : {
-        productId: form.source.productId,
+        productIds: form.source.map((item) => item.productId),
         definition,
       };
 }
@@ -262,6 +265,10 @@ export function planFormState(plan, p, sourceProcess) {
   const base = plan ?? cloneFromSource(sourceProcess);
   const costing = plan?.costing;
   return {
+    // Which of the Proposition's Products (p.productIds) this Plan is
+    // cloned from — independently of its siblings, which may each target a
+    // different Product in that same list.
+    productId: plan?.productId ?? "",
     productVersion: plan?.productVersion ?? sourceProcess?.version ?? "",
     name: base.name ?? "",
     description: base.description ?? "",
@@ -304,6 +311,7 @@ export function planFormState(plan, p, sourceProcess) {
   };
 }
 export function planPayload(form, p) {
+  if (!form.productId) throw new Error("Select a source product.");
   if (!form.productVersion)
     throw new Error("Select a source product version.");
   if (!form.name.trim() || form.regionIds.length !== 1 || !form.tenantIds.length)
@@ -353,6 +361,7 @@ export function planPayload(form, p) {
     throw new Error("Costs must be non-negative numbers.");
   const result = {
     expectedRevision: p.revision,
+    productId: form.productId,
     productVersion: Number(form.productVersion),
     name: form.name.trim(),
     description: form.description.trim(),

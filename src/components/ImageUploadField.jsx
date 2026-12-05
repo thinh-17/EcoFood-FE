@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useId, useRef, useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 
 import { uploadFile } from "../features/files/api/file.api.js";
@@ -23,6 +23,8 @@ import { uploadFile } from "../features/files/api/file.api.js";
  */
 export function ImageUploadField({ label, value, onChange, disabled = false }) {
   const [previewUrl, setPreviewUrl] = useState(value || "");
+  const inputId = useId();
+  const inputRef = useRef(null);
   const mutation = useMutation({
     mutationFn: uploadFile,
     onSuccess: (result) => {
@@ -44,14 +46,27 @@ export function ImageUploadField({ label, value, onChange, disabled = false }) {
       {previewUrl && (
         <img className="image-upload-field__preview" src={previewUrl} alt={label ? `${label} preview` : "Preview"} />
       )}
+      {/* The native file input's own button renders in the browser/OS UI
+          language, not ours — hiding it and triggering it from a button we
+          label ourselves keeps the text in English regardless of locale. */}
       <input
+        id={inputId}
+        ref={inputRef}
         className="image-upload-field__input"
         type="file"
         accept="image/jpeg,image/png,image/webp,image/gif"
         disabled={disabled || mutation.isPending}
         onChange={handleFileChange}
+        hidden
       />
-      {mutation.isPending && <small className="image-upload-field__status">Uploading…</small>}
+      <button
+        type="button"
+        className="fe-button fe-button--secondary image-upload-field__trigger"
+        disabled={disabled || mutation.isPending}
+        onClick={() => inputRef.current?.click()}
+      >
+        {mutation.isPending ? "Uploading…" : previewUrl ? "Change image" : "Upload image"}
+      </button>
       {mutation.isError && (
         <small className="fe-field-error">
           {mutation.error?.response?.data?.message || "Upload failed. Please try again."}

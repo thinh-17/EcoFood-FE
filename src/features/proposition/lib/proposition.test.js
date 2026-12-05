@@ -39,22 +39,25 @@ test("money formats decimal precision per currency", () => {
   assert.equal(money("999999999999999.99"), "USD 999,999,999,999,999.99");
   assert.equal(money(null), "—");
 });
-test("create references one Product; update never carries a product binding", () => {
+test("create references one or more Products; update never carries a product binding", () => {
   const form = {
     ...propositionFormState(),
-    source: { productId: "product", name: "Boiled Chicken" },
+    source: [
+      { productId: "product", name: "Boiled Chicken" },
+      { productId: "product-2", name: "Fried Rice" },
+    ],
     name: "Distribution",
     brandId: "brand",
     regionIds: "SOUTH",
     distributionPartnerIds: ["partner"],
   };
   const created = propositionPayload(form);
-  assert.equal(created.productId, "product");
+  assert.deepEqual(created.productIds, ["product", "product-2"]);
   assert.equal(created.definition.currency, "USD");
   const updated = propositionPayload(form, { revision: 4 });
   assert.equal(updated.expectedRevision, 4);
-  assert.equal("productId" in updated, false);
-  assert.throws(() => propositionPayload({ ...form, source: null }));
+  assert.equal("productIds" in updated, false);
+  assert.throws(() => propositionPayload({ ...form, source: [] }));
 });
 const planProposition = () => ({
   revision: 7,
@@ -94,7 +97,7 @@ test("a brand new Plan clones the source product's definition, binds its version
 const zeroCosts = { ingredientCost: 0, packagingCost: 0, laborCost: 0, operationCost: 0, marketingFee: 0 };
 test("saving a Plan requires all five costs, accepts real zeros and lists the missing fields", () => {
   const p = planProposition();
-  const form = { ...planFormState(null, p, planSourceProcess()), name: "South", regionIds: ["SOUTH"], tenantIds: ["partner"] };
+  const form = { ...planFormState(null, p, planSourceProcess()), productId: "product", name: "South", regionIds: ["SOUTH"], tenantIds: ["partner"] };
   assert.throws(() => planPayload(form, p), (error) => {
     assert.deepEqual(error.costFields, PLAN_COST_KEYS);
     assert.match(error.message, /Ingredient cost, Packaging cost, Labor cost, Operation cost, Marketing fee/);
@@ -114,7 +117,7 @@ test("saving a Plan requires all five costs, accepts real zeros and lists the mi
 test("a legacy Plan without a stored ingredient cost shows 0 and can be re-saved", () => {
   const p = planProposition();
   const plan = {
-    productVersion: 5, name: "Legacy", description: "", category: "", imageUrl: "", ingredients: [],
+    productId: "product", productVersion: 5, name: "Legacy", description: "", category: "", imageUrl: "", ingredients: [],
     recipe: { enabled: false, steps: [] },
     costing: { ingredientCost: null, packagingCost: 1, laborCost: 2, operationCost: 3, marketingFee: 4, targetMargin: 0, tax: 0, currency: "VND" },
     regionIds: ["SOUTH"], tenantIds: ["partner"],
@@ -128,6 +131,7 @@ test("Draft Plan allows empty pricing; a selling price auto-derives its cost bas
   const p = planProposition();
   const form = {
     ...planFormState(null, p, planSourceProcess()),
+    productId: "product",
     name: "South",
     regionIds: ["SOUTH"],
     tenantIds: ["partner"],
