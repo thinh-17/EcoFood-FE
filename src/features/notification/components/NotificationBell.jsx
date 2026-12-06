@@ -6,7 +6,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { FiBell, FiCheckCircle, FiAlertCircle, FiClock, FiRefreshCw, FiX } from "react-icons/fi";
 import { useAuthStore } from "../../auth/store/authStore.js";
 import { decodeJwt } from "../../auth/lib/jwt.js";
-import { notificationAccess, notificationError } from "../lib/notification.js";
+import { notificationAccess, notificationError, notificationPreview } from "../lib/notification.js";
 import { StatusBadge } from "../../../components/StatusBadge.jsx";
 import { useNotificationHistory } from "../hooks/useNotificationHistory.js";
 import { NotificationDetailDialog } from "./NotificationDetailDialog.jsx";
@@ -70,10 +70,10 @@ function AuthorizedBell() {
         {!error && rights.read && recent.map((row) => {
           const Icon = row.status === "SENT" ? FiCheckCircle : row.status === "FAILED" ? FiAlertCircle : FiClock;
           const timestamp = row.sentAt || row.createdAt;
-          return <button type="button" key={row.id} className="eco-notification-item" onClick={() => { setSelected(row.id); close(); }}>
+          return <button type="button" key={row.id} className={`eco-notification-item${row.readAt ? "" : " eco-notification-item--unread"}`} onClick={() => { setSelected(row.id); close(); }}>
             <Icon size={18} aria-hidden="true" className={`eco-notification-item__icon eco-notification-item__icon--${row.status?.toLowerCase()}`} />
-            <span className="eco-notification-item__body"><strong>{row.subject || row.type}</strong><small>{row.type}</small>
-              {row.content && <span className="eco-notification-item__preview">{row.content}</span>}
+            <span className="eco-notification-item__body"><span className="eco-record-title"><strong>{row.subject || row.type}</strong>{!row.readAt && <span className="eco-unread-tag">New</span>}</span><small>{row.type}</small>
+              {row.content && <span className="eco-notification-item__preview">{notificationPreview(row.content)}</span>}
               {row.sendTo && <small>{row.sendTo}</small>}
               <span className="eco-notification-item__meta"><StatusBadge status={row.status} />{timestamp && <time dateTime={timestamp}>{new Date(timestamp).toLocaleString()}</time>}</span>
             </span>

@@ -10,7 +10,7 @@ export function notificationAccess(claims = {}) {
     retry: admin && permissions.includes("NOTIFICATION_READ") && permissions.includes("NOTIFICATION_RETRY"),
   };
 }
-export const notificationEvents = ["COMPLAINT_CREATED", "COMPLAINT_RESOLVED"];
+export const notificationEvents = ["COMPLAINT_CREATED", "COMPLAINT_ACCEPTED", "COMPLAINT_RESPONDED", "COMPLAINT_INFO_REQUESTED", "COMPLAINT_RESUMED", "COMPLAINT_RESOLVED"];
 export function notificationComplaintPath(notification) {
   if (!notificationEvents.includes(notification?.type) || typeof notification.complaintId !== "string" || !notification.complaintId.trim()) return null;
   return `/complaints?complaintId=${encodeURIComponent(notification.complaintId)}`;
@@ -26,6 +26,15 @@ export function notificationRuleForEvent(rule, eventType) {
     recipients: { ...emptyRule().recipients, complaintCustomer: resolved },
   };
 }
+// Complaint emails are stored as full HTML documents; other messages are plain text.
+export const isHtmlContent = (content) => /^\s*<!DOCTYPE html/i.test(content || "");
+export function notificationPreview(content = "") {
+  if (!isHtmlContent(content)) return content;
+  return content.replace(/<head\b[\s\S]*?<\/head>|<!--[\s\S]*?-->|<!DOCTYPE[^>]*>/gi, " ")
+    .replace(/<[^>]*>/g, " ")
+    .replace(/&(lt|gt|quot|#39|nbsp|ndash|amp);/g, (_, name) => ({ lt: "<", gt: ">", quot: '"', "#39": "'", nbsp: " ", ndash: "–", amp: "&" })[name])
+    .replace(/\s+/g, " ").trim();
+}
 export function notificationError(error) {
   const status = error?.response?.status;
   return ({ 400: "Invalid notification settings. Check recipients and placeholders.",
@@ -40,4 +49,10 @@ export function historyParams(filters, page) {
   if (filters.from) result.from = new Date(filters.from).toISOString();
   if (filters.to) result.to = new Date(filters.to).toISOString();
   return result;
+}
+
+// The preview shows the email as sent, but its links and buttons must not be usable.
+export function readOnlyEmailHtml(html) {
+  return String(html || "").replace(/<(a|area)\b(?:"[^"]*"|'[^']*'|[^'">])*>/gi,
+    (tag) => tag.replace(/\s(?:xlink:)?href\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, ""));
 }

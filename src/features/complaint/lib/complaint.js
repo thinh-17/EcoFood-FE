@@ -1,4 +1,4 @@
-export const complaintStatuses = ["SUBMITTED", "IN_PROGRESS", "WAITING_REPORTER", "RESOLVED", "CLOSED"];
+export const complaintStatuses = ["SUBMITTED", "IN_PROGRESS", "WAITING_REPORTER", "RESOLVED"];
 export const complaintTypes = [
   { value: "ECOSYSTEM", label: "App Platform" },
   { value: "TENANT", label: "Service" },
@@ -11,7 +11,7 @@ export function complaintAccess(claims = {}) {
   return { read: handler && permissions.includes("COMPLAINT_READ"), manage: handler && permissions.includes("COMPLAINT_READ") && permissions.includes("COMPLAINT_MANAGE"), assign: admin && permissions.includes("COMPLAINT_ASSIGN") };
 }
 export function complaintTransitions(status) {
-  return { IN_PROGRESS: ["WAITING_REPORTER", "RESOLVED"], WAITING_REPORTER: ["IN_PROGRESS"], RESOLVED: ["CLOSED"] }[status] || [];
+  return { IN_PROGRESS: ["WAITING_REPORTER", "RESOLVED"], WAITING_REPORTER: ["IN_PROGRESS"] }[status] || [];
 }
 export function complaintError(error) {
   const status = error?.response?.status;
@@ -22,7 +22,6 @@ export function complaintError(error) {
   if (status === 403) return "You do not have access to this workspace.";
   if (status === 404) return "The complaint or invoice is unavailable in your workspace.";
   if (status === 409) return "The record has changed or the action is unavailable. Refresh before continuing.";
-  if (status === 429) return "You have reached the limit of 3 active complaints. You can submit another once a complaint is resolved or closed.";
   if (status === 400) return "Invalid complaint details. Check the required fields and selected invoice.";
   return "Unable to process the request. Please try again.";
 }
