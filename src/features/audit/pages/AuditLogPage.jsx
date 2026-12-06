@@ -20,7 +20,7 @@ const actionOptions = ["CREATE", "UPDATE", "DELETE"].map((v) => ({ value: v, lab
 const outcomeOptions = ["SUCCESS", "FAILURE"].map((v) => ({ value: v, label: v }));
 const formatTime = (value) => new Date(value).toLocaleString("en");
 const columns = [
-  { header: "Actor", accessorKey: "actorId" },
+  { header: "Actor", accessorKey: "actorName", cell: ({ row }) => row.original.actorName || row.original.actorId },
   { header: "Action", accessorKey: "action" },
   { header: "Module", accessorKey: "module" },
   { header: "Timestamp", accessorKey: "timestamp", cell: ({ getValue }) => formatTime(getValue()) },
@@ -118,7 +118,8 @@ function Workspace({ scope }) {
       {detail.isError && <FeedbackMessage error={detail.error}>{errorText(detail.error)}</FeedbackMessage>}
       {detail.data && !detail.isError && <div className="fe-detail-grid">
         {[
-          ["Actor", detail.data.actorId],
+          ["Actor", detail.data.actorName || detail.data.actorId],
+          ...(detail.data.actorName && detail.data.actorName !== detail.data.actorId ? [["Actor ID", detail.data.actorId]] : []),
           ["Action", detail.data.action],
           ["Module", detail.data.module],
           ["Timestamp", formatTime(detail.data.timestamp)],
