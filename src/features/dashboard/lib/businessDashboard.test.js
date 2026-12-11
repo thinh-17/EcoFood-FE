@@ -5,10 +5,10 @@ import { filterNavItems } from "../../../app/navigation/navAccess.js";
 
 test("business dashboard uses roles for navigation independently of data rules", () => {
   assert.equal(canReadBusinessDashboard({ roles: ["ECO_ADMIN"] }), true);
-  assert.equal(canReadBusinessDashboard({ permissions: ["DASHBOARD_READ"] }), false);
+  assert.equal(canReadBusinessDashboard({ permissions: ["dashboard.read.party"] }), false);
   const items = [{ id: "home" }, { id: "manager" }];
   assert.equal(filterNavItems(items, ["TENANT_ADMIN"]).length, 2);
-  assert.equal(filterNavItems(items, [], ["DASHBOARD_READ"]).length, 1);
+  assert.equal(filterNavItems(items, [], ["dashboard.read.party"]).length, 1);
 });
 test("null is missing, real zero remains zero and profit can be negative", () => {
   assert.equal(formatDashboardValue(null, "USD"), "Insufficient data");

@@ -42,10 +42,9 @@ import { RequireRolesAndPermissionsAccess } from "../../features/auth/components
 import { RequireUsersAccess } from "../../features/auth/components/RequireUsersAccess.jsx";
 import { CallbackPage } from "../../features/auth/pages/CallbackPage.jsx";
 import { AuthHandoffPage } from "../../features/auth/pages/AuthHandoffPage.jsx";
-import { CustomerLoginPage, CustomerCallbackPage, CustomerPortalPage, ReceiptPage } from "../../features/customer/pages/CustomerPages.jsx";
+import { CustomerLoginPage, CustomerCallbackPage, CustomerPortalPage } from "../../features/customer/pages/CustomerPages.jsx";
 import { CustomerProfilePage } from "../../features/customer/pages/CustomerProfilePage/CustomerProfilePage.jsx";
 import { CustomerCarePage, ComplaintManagementPage } from "../../features/complaint/pages/ComplaintPage.jsx";
-import { CatalogPage } from "../../features/catalog/pages/CatalogPage.jsx";
 import { AuditLogPage } from "../../features/audit/pages/AuditLogPage.jsx";
 
 const ManagerPage = lazy(() => import("../../features/manager/pages/ManagerPage.jsx")
@@ -68,7 +67,6 @@ export function AppRouter() {
   return (
     <Routes>
       <Route path="404" element={<NotFoundPage />} />
-      <Route path="receipt" element={<ReceiptPage />} />
       <Route path="customer/login" element={<CustomerLoginPage />} />
       <Route path="customer/callback" element={<CustomerCallbackPage />} />
       <Route element={<CustomerLayout />}>
@@ -91,7 +89,6 @@ export function AppRouter() {
         <Route path="notifications" element={<NotificationPage />} />
         <Route path="audit-log" element={<AuditLogPage />} />
         <Route path="complaints" element={<ComplaintManagementPage />} />
-        <Route path="catalog-publications" element={<CatalogPage />} />
 
         <Route path="account" element={<AccountPage />} />
 

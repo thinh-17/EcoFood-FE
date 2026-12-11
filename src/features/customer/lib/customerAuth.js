@@ -6,10 +6,10 @@ import { customerApi } from "../api/customer.api.js";
 import { CUSTOMER_FLOW_KEY, validateCustomerFlow, customerInvoicePath } from "./customer.lib.js";
 
 const callback = () => `${window.location.origin}/customer/callback`;
-export async function startCustomerAuth(config, register = false, token = "", invoiceId = "") {
+export async function startCustomerAuth(config, register = false, invoiceId = "") {
   if (register && !config.registrationEnabled) throw new Error("Customer registration is not enabled for this tenant.");
   const discovery = await discoverOidc(config.realm);
-  const flow = { config, register, token, invoiceId, state: generateRandomString(), nonce: generateRandomString(), codeVerifier: generateCodeVerifier(), startedAt: Date.now() };
+  const flow = { config, register, invoiceId, state: generateRandomString(), nonce: generateRandomString(), codeVerifier: generateCodeVerifier(), startedAt: Date.now() };
   const challenge = await generateCodeChallenge(flow.codeVerifier);
   sessionStorage.setItem(CUSTOMER_FLOW_KEY, JSON.stringify(flow));
   const params = new URLSearchParams({ client_id: config.clientId, redirect_uri: callback(), response_type: "code", scope: "openid profile email offline_access",
@@ -32,10 +32,6 @@ export async function finishCustomerAuth(params) {
     useAuthStore.setState({ realm: flow.config.realm, clientId: flow.config.clientId, tenantId: flow.config.tenantId,
       keycloakIdToken: tokens.id_token, kcRefreshToken: tokens.refresh_token || "", internalAccessToken: "", internalRefreshToken: "" });
     await useAuthStore.getState().exchangeInternalToken(tokens.access_token);
-    if (flow.token) {
-      const claimed = await customerApi.claim(flow.token);
-      return customerInvoicePath(claimed.invoice.id, flow.config.tenantId);
-    }
     return flow.invoiceId ? customerInvoicePath(flow.invoiceId, flow.config.tenantId) : "/customer";
   } finally { sessionStorage.removeItem(CUSTOMER_FLOW_KEY); }
 }

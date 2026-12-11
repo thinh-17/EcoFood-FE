@@ -1,15 +1,13 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { notificationAccess, notificationEvents, notificationComplaintPath, notificationRuleForEvent, notificationError, emptyRule, historyParams, readOnlyEmailHtml } from "./notification.js";
+import { notificationAccess, notificationEvents, notificationComplaintPath, notificationError, historyParams, readOnlyEmailHtml } from "./notification.js";
 import { filterNavItems } from "../../../app/navigation/navAccess.js";
 
 test("Tenant Admin and Eco Admin require specific permissions for feature actions", () => {
-  assert.deepEqual(notificationAccess({ roles: ["TENANT_ADMIN"], permissions: ["NOTIFICATION_READ"] }), { read: true, manage: false, retry: false });
-  assert.equal(notificationAccess({ roles: ["ECO_ADMIN"], permissions: ["NOTIFICATION_RULE_MANAGE"] }).manage, true);
-  assert.deepEqual(notificationAccess({ roles: ["ECO_ADMIN"] }), { read: false, manage: false, retry: false });
-  assert.equal(notificationAccess({ roles: ["ECO_ADMIN"], permissions: ["NOTIFICATION_READ", "NOTIFICATION_RETRY"] }).retry, true);
-  assert.equal(notificationAccess({ roles: ["ENTERPRISE_ADMIN"], permissions: ["NOTIFICATION_RULE_MANAGE"] }).manage, true);
-  assert.equal(notificationAccess({ roles: ["TENANT_ADMIN"], permissions: ["NOTIFICATION_READ", "NOTIFICATION_RETRY"] }).retry, true);
+  assert.deepEqual(notificationAccess({ roles: ["TENANT_ADMIN"], permissions: ["notification.read.party"] }), { read: true, retry: false });
+  assert.deepEqual(notificationAccess({ roles: ["ECO_ADMIN"] }), { read: false, retry: false });
+  assert.equal(notificationAccess({ roles: ["ECO_ADMIN"], permissions: ["notification.read.party", "notification.retry.party"] }).retry, true);
+  assert.equal(notificationAccess({ roles: ["TENANT_ADMIN"], permissions: ["notification.read.party", "notification.retry.party"] }).retry, true);
   assert.equal(notificationAccess({ roles: ["TENANT_ADMIN"] }).read, false);
 });
 test("navigation addition does not expose notifications to other roles", () => {
@@ -20,21 +18,8 @@ test("navigation addition does not expose notifications to other roles", () => {
   assert.equal(filterNavItems(entries, ["MASTER_ADMIN"]).length, 2);
   assert.equal(filterNavItems(entries, ["TENANT_EMPLOYEE"]).length, 1);
 });
-test("rule defaults are disabled and never guess customer or recipient", () => {
-  const one = emptyRule(), two = emptyRule(); one.recipients.emails.push("x@example.org");
-  assert.deepEqual(two.recipients.emails, []); assert.equal(two.enabled, false); assert.equal(two.recipients.invoiceCustomer, false);
-  assert.equal(two.eventType, "COMPLAINT_CREATED");
+test("only complaint events are offered as filters", () => {
   assert.deepEqual(notificationEvents, ["COMPLAINT_CREATED", "COMPLAINT_ACCEPTED", "COMPLAINT_RESPONDED", "COMPLAINT_INFO_REQUESTED", "COMPLAINT_RESUMED", "COMPLAINT_RESOLVED"]);
-});
-test("switching complaint events clears unrelated recipients and chooses the reporter for resolution", () => {
-  const rule = emptyRule(); rule.recipients.roles = ["TENANT_ADMIN"];
-  const resolved = notificationRuleForEvent(rule, "COMPLAINT_RESOLVED");
-  assert.deepEqual(resolved.recipients.roles, []);
-  assert.equal(resolved.recipients.complaintCustomer, true);
-  assert.equal(resolved.content, "{resolution}");
-  const created = notificationRuleForEvent(resolved, "COMPLAINT_CREATED");
-  assert.equal(created.recipients.complaintCustomer, false);
-  assert.equal(created.content, "{complaintDescription}");
 });
 test("notification errors displayed by the UI use English", () => {
   assert.match(notificationError({ response: { status: 403 } }), /permission/);

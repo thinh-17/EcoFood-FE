@@ -7,8 +7,8 @@ export const complaintTypeLabel = (type) => complaintTypes.find((item) => item.v
 export function complaintAccess(claims = {}) {
   const roles = claims.roles || [], permissions = claims.permissions || [];
   const admin = roles.includes("TENANT_ADMIN") || roles.includes("ECO_ADMIN");
-  const handler = admin || (roles.length > 0 && !roles.includes("CUSTOMER") && permissions.includes("COMPLAINT_MANAGE"));
-  return { read: handler && permissions.includes("COMPLAINT_READ"), manage: handler && permissions.includes("COMPLAINT_READ") && permissions.includes("COMPLAINT_MANAGE"), assign: admin && permissions.includes("COMPLAINT_ASSIGN") };
+  const handler = admin || (roles.length > 0 && !roles.includes("CUSTOMER") && permissions.includes("complaint.update.party"));
+  return { read: handler && permissions.includes("complaint.read.party"), manage: handler && permissions.includes("complaint.read.party") && permissions.includes("complaint.update.party"), assign: admin && permissions.includes("complaint.assign.party") };
 }
 export function complaintTransitions(status) {
   return { IN_PROGRESS: ["WAITING_REPORTER", "RESOLVED"], WAITING_REPORTER: ["IN_PROGRESS"] }[status] || [];

@@ -3,17 +3,17 @@ import { CoreLoadingState } from "@thinh-17/fe-core";
 import { CorePagination as Pagination } from "@thinh-17/fe-core";
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { CoreCard, CoreTable } from "@thinh-17/fe-core";
 import { CoreButton } from "@thinh-17/fe-core";
 import { PageHeader as CorePageHeader } from "../../../components/PageHeader.jsx";
-import { FiFileText, FiLink, FiMessageSquare } from "react-icons/fi";
+import { FiFileText, FiMessageSquare } from "react-icons/fi";
 import { useAuthStore } from "../../auth/store/authStore.js";
 import { customerApi as api } from "../api/customer.api.js";
 import { finishCustomerAuth } from "../lib/customerAuth.js";
 import { CustomerLogin } from "../components/CustomerLogin.jsx";
 import { useCustomerProfile } from "../hooks/useCustomerProfile.js";
-import { customerMoney, customerError, receiptToken, customerInvoicePath } from "../lib/customer.lib.js";
+import { customerMoney, customerError, customerInvoicePath } from "../lib/customer.lib.js";
 import "./CustomerPages.css";
 
 export function CustomerLoginPage() {
@@ -54,121 +54,8 @@ export function CustomerCallbackPage() {
           <Link to="/customer/login">Log in again</Link>
         </>
       ) : (
-        <CoreLoadingState title="Verifying your sign-in" description="Linking your invoice if requested." />
+        <CoreLoadingState title="Verifying your sign-in" />
       )}
-    </main>
-  );
-}
-
-export function ReceiptPage() {
-  const cache = useQueryClient();
-  const [token, setToken] = useState(() => receiptToken(window.location.hash));
-  const [pasted, setPasted] = useState("");
-  const [receipt, setReceipt] = useState(null);
-  const [error, setError] = useState(() =>
-    token ? "" : "This invoice link is missing a valid verification code.",
-  );
-  const [busy, setBusy] = useState(false);
-  const bearer = useAuthStore((s) => s.internalAccessToken);
-  const navigate = useNavigate();
-  const profile = useCustomerProfile();
-  useEffect(() => {
-    window.history.replaceState({}, "", window.location.pathname + window.location.search);
-    if (!token) return;
-    let active = true;
-    api
-      .receipt(token)
-      .then((data) => {
-        if (active) setReceipt(data);
-      })
-      .catch(() => {
-        if (active)
-          setError("This invoice isn't available: the link may have expired, been revoked, or already been linked.");
-      });
-    return () => {
-      active = false;
-    };
-  }, [token]);
-
-  async function claim() {
-    setBusy(true);
-    setError("");
-    try {
-      const result = await api.claim(token);
-      await cache.invalidateQueries({ queryKey: ["customer", bearer, "invoices"] });
-      navigate(customerInvoicePath(result.invoice.id, receipt.login.tenantId), { replace: true });
-    } catch (e) {
-      setError(customerError(e));
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  return (
-    <main className="eco-module-page customer-page">
-      <CorePageHeader
-        eyebrow="EcoFood Platform / Customer"
-        title="E-Invoice"
-        description="View it instantly; link it to your account to keep it in your history and receive an email copy."
-      />
-      {!token && (
-        <CoreCard className="customer-panel customer-profile">
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              let value = /^[A-Za-z0-9_-]{43}$/.test(pasted.trim()) ? pasted.trim() : "";
-              if (!value) {
-                try {
-                  value = receiptToken(new URL(pasted.trim(), window.location.origin).hash);
-                } catch {
-                  /* Show validation error below. */
-                }
-              }
-              if (value) {
-                setError("");
-                setToken(value);
-                setPasted("");
-              } else setError("Invalid receipt link or code.");
-            }}
-          >
-            <label>
-              Link or code from the invoice QR
-              <input
-                className="fe-input"
-                required
-                maxLength={2048}
-                autoComplete="off"
-                spellCheck={false}
-                value={pasted}
-                onChange={(e) => setPasted(e.target.value)}
-              />
-            </label>
-            <CoreButton type="submit">View invoice</CoreButton>
-          </form>
-        </CoreCard>
-      )}
-      {error && (
-        <FeedbackMessage error={error}>
-          {error}
-        </FeedbackMessage>
-      )}
-      {!receipt && !error && <CoreLoadingState title="Loading invoice" />}
-      {receipt && (
-        <>
-          <InvoiceContent invoice={receipt} />
-          {profile.data?.tenantId === receipt.login.tenantId ? (
-            <CoreCard className="customer-panel">
-              <p>Link this invoice to your account ({profile.data.email}) and send a confirmation email.</p>
-              <CoreButton disabled={busy} onClick={claim}>
-                <FiLink /> Link invoice & send email
-              </CoreButton>
-            </CoreCard>
-          ) : (
-            <CustomerLogin tenant={receipt.login.tenantId} token={token} />
-          )}
-        </>
-      )}
-      <Link to="/customer">My Purchase History</Link>
     </main>
   );
 }
@@ -246,7 +133,7 @@ export function CustomerPortalPage() {
                   data={history.data?.content ?? []}
                   loading={history.isPending}
                   onRowClick={(row) => navigate(customerInvoicePath(row.id, profile.data.tenantId))}
-                  emptyTitle="No linked invoices yet — scan a QR code at checkout to save one to your account."
+                  emptyTitle="No linked invoices yet."
                 />
                 <Pagination page={page} hasNext={history.data?.hasNext} onPageChange={setPage} disabled={history.isFetching} label="Purchase history pagination" />
               </CoreCard>
@@ -266,7 +153,6 @@ export function CustomerPortalPage() {
                   File a complaint
                 </CoreButton>
               </CoreCard>
-              <small>The confirmation email is sent asynchronously after linking. Reopening this page won&apos;t resend it.</small>
             </>
           )}
         </>

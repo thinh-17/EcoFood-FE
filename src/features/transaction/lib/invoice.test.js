@@ -3,9 +3,9 @@ import assert from "node:assert/strict";
 import { canReadInvoices, invoiceLines, invoiceMoney, invoiceDate, invoiceError } from "./invoice.lib.js";
 
 test("Invoice list requires explicit read permission", () => {
-  assert.equal(canReadInvoices({ permissions: ["TRANSACTION_READ"] }), true);
-  assert.equal(canReadInvoices({ roles: ["TENANT_ADMIN"], permissions: ["TRANSACTION_SUBMIT"] }), false);
-  assert.equal(canReadInvoices({ permissions: "TRANSACTION_READ" }), false);
+  assert.equal(canReadInvoices({ permissions: ["transaction.read.party"] }), true);
+  assert.equal(canReadInvoices({ roles: ["TENANT_ADMIN"], permissions: ["transaction.create.party"] }), false);
+  assert.equal(canReadInvoices({ permissions: "transaction.read.party" }), false);
   assert.equal(canReadInvoices(), false);
 });
 

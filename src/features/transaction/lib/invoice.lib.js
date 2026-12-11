@@ -1,5 +1,5 @@
 export const canReadInvoices = (claims = {}) =>
-  Array.isArray(claims.permissions) && claims.permissions.includes("TRANSACTION_READ");
+  Array.isArray(claims.permissions) && claims.permissions.includes("transaction.read.party");
 
 export function invoiceMoney(value, currency) {
   if (value == null || !currency) return "—";
