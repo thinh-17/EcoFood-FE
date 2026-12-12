@@ -6,10 +6,6 @@ export const listPropositions = async (params, signal) =>
   unwrapData(await apiClient.get(base, { params, signal }));
 export const propositionOptions = async (signal) =>
   unwrapData(await apiClient.get(`${base}/options`, { signal }));
-export const approvedProcesses = async (params, signal) =>
-  unwrapData(
-    await apiClient.get(`${base}/approved-processes`, { params, signal }),
-  );
 export const getProposition = async (id, signal) =>
   unwrapData(await apiClient.get(path(id), { signal }));
 // GET /api/v1/propositions/{id}/plans/directory — one row per Plan visible
@@ -84,11 +80,6 @@ export async function propositionTenantDirectory(signal) {
     if (page + 1 >= result.totalPages) return rows;
   }
 }
-export const getCurrencySettings = async (signal) =>
-  unwrapData(await apiClient.get(`${base}/settings`, { signal }));
-export const saveCurrencySettings = async (body) =>
-  unwrapData(await apiClient.put(`${base}/settings`, body));
-
 export const submitPlan = async (id, planId, expectedRevision) =>
   unwrapData(
     await apiClient.post(

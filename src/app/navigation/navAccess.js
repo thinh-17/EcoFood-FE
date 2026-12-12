@@ -6,7 +6,6 @@ import {
   canSeeUsersTab,
 } from "../../features/auth/lib/accessControl.js";
 import { canUseNotificationRole } from "../../features/notification/lib/notification.js";
-import { catalogAccess } from "../../features/catalog/lib/catalog.js";
 import { canReadAudit } from "../../features/audit/lib/auditAccess.js";
 import { canViewProducts } from "../../features/product/lib/product.js";
 import { canUsePropositions } from "../../features/proposition/lib/proposition.js";
@@ -39,7 +38,6 @@ export function filterNavItems(items, roleCodes, permissions = []) {
   return items
     .filter((item) => {
       if (item.id === "audit-log") return canReadAudit(roleCodes, permissions);
-      if (item.id === "catalog-publications") return catalogAccess({ roles: roleCodes, permissions }).read;
       if (item.id === "complaints") return complaintAccess({ roles: roleCodes, permissions }).read;
       if (item.id === "manager" || item.id === "business-dashboard") return canAccessManager(roleCodes);
       const rule = VISIBILITY_RULES[item.id];

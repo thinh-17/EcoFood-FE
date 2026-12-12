@@ -19,7 +19,7 @@ export function NotificationPage() {
   const tenantId = useAuthStore((s) => s.tenantId);
   let claims = {};
   try { claims = decodeJwt(token); } catch { /* Authentication guard handles invalid tokens. */ }
-  if (!notificationAccess(claims).read) return <section className="notification-page"><CorePageHeader title="Notifications" /><FeedbackMessage tone="warning">An Admin role and NOTIFICATION_READ permission are required for this tenant.</FeedbackMessage></section>;
+  if (!notificationAccess(claims).read) return <section className="notification-page"><CorePageHeader title="Notifications" /><FeedbackMessage tone="warning">An Admin role and notification.read.party permission are required for this tenant.</FeedbackMessage></section>;
   return <NotificationWorkspace key={`${tenantId}:${token}`} />;
 }
 function NotificationWorkspace() {

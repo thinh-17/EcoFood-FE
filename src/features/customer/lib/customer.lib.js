@@ -19,10 +19,6 @@ export function customerProfilePayload(draft, profile) {
   if (!Number.isSafeInteger(profile.revision) || profile.revision < 0) throw new Error("Reload your profile before saving.");
   return { firstName, lastName, revision: profile.revision };
 }
-export function receiptToken(fragment) {
-  const token = new URLSearchParams(fragment.replace(/^#/, "")).get("token") || "";
-  return /^[A-Za-z0-9_-]{43}$/.test(token) ? token : "";
-}
 export function customerInvoicePath(id, tenant) {
   return `/customer/invoices/${encodeURIComponent(id)}${tenant ? `?tenant=${encodeURIComponent(tenant)}` : ""}`;
 }

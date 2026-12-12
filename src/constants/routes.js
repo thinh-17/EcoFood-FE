@@ -4,7 +4,6 @@ export const ROUTES = {
   ACCOUNT: "/account",
   CUSTOMER: "/customer",
   CUSTOMER_LOGIN: "/customer/login",
-  CUSTOMER_RECEIPT: "/receipt",
 
   TENANT: "/partner/tenants",
   TENANT_DETAIL: "/partner/tenants/:id",

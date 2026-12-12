@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { receiptToken, validateCustomerFlow, customerInvoicePath, customerMoney, customerProfilePayload, customerNavigation, customerSection } from "./customer.lib.js";
+import { validateCustomerFlow, customerInvoicePath, customerMoney, customerProfilePayload, customerNavigation, customerSection } from "./customer.lib.js";
 
 test("Customer navigation offers profile and care without a receipt scanning tab", () => {
   assert.deepEqual(customerNavigation.map((item) => item.path), ["/customer", "/customer/profile", "/customer/complaints"]);
@@ -17,10 +17,6 @@ test("Profile updates trim names and never submit email or identity fields", () 
   assert.throws(() => customerProfilePayload({ firstName: "An", lastName: "Nguyen" }, {}), /Reload/);
 });
 
-test("receipt fragment requires an actual capability, never an Invoice ID or number", () => {
-  assert.equal(receiptToken("#token=" + "t".repeat(43)), "t".repeat(43));
-  assert.equal(receiptToken("#token=INV-001"), ""); assert.equal(receiptToken("#invoiceId=123"), "");
-});
 test("Customer OAuth requires matching state, tenant config and a short lived PKCE session", () => {
   const flow = { state: "random", startedAt: 1000, codeVerifier: "secret", config: { tenantId: "t", realm: "realm", clientId: "client" } };
   assert.equal(validateCustomerFlow(flow, "random", 2000), true);
