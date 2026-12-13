@@ -584,3 +584,11 @@
 .upload-transaction-preview .fe-table-wrap { overflow-x: auto; }
 .upload-transaction-step code { background: var(--fnb-canvas, #f4f7fb); border-radius: 4px; padding: 1px 5px; font-size: 12px; }
 .upload-transaction-step input[type="file"] { display: block; margin: 12px 0; font-size: 13px; }
+.prop-page .prop-tenant-picker {
+  display: grid;
+  gap: 12px;
+}
+.prop-page .prop-tenant-picker > div {
+  display: grid;
+  gap: 6px;
+}

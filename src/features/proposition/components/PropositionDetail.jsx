@@ -217,7 +217,7 @@ function PlansPanel({ proposition: p, onPlan }) {
       meta: { sortable: true, sortField: "status" },
       cell: ({ getValue }) => <PlanStatus status={getValue()} />,
     },
-    { id: "country", accessorFn: (row) => row.regionIds.join(", "), header: "Country of Sale" },
+    { id: "country", accessorFn: (row) => row.regionIds.join(", "), header: "Countries of Sale" },
     {
       id: "updatedAt",
       accessorFn: (row) => showDate(row.updatedAt),

@@ -32,7 +32,7 @@ export function expectedLabel(metric) {
   if (metric?.expected != null) return formatDashboardValue(metric.expected, metric.unit);
   if (metric?.expectedStatus === "OVERLAPPING_PERIODS") return "Overlapping expected periods";
   if (metric?.expectedStatus === "CURRENCY_UNVERIFIED") return "Expected currency is unverified";
-  if (metric?.expectedStatus === "CURRENCY_MISMATCH") return "Expected currency mismatch";
+  if (metric?.expectedStatus === "CURRENCY_MISMATCH") return "Exchange rate is missing for expected values";
   return "Expected values are not configured";
 }
 export function periodLabel(selection) {

@@ -55,20 +55,18 @@ function DashboardWorkspace({ scope }) {
         <label>Proposition<select value={chosen.propositionId} onChange={(e) => change("propositionId", e.target.value)}>
           <option value="">All within your scope</option>{availableProps.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
         </select></label>
-        <label>Currency<select value={chosen.currency} onChange={(e) => change("currency", e.target.value)}>
-          {!chosen.currency && <option value="">Currency not available</option>}{options.data.currencies.map((c) => <option key={c}>{c}</option>)}
-        </select></label>
+        <label>Currency<input disabled value={chosen.currency} /></label>
         <label>Year<select value={chosen.year} onChange={(e) => change("year", Number(e.target.value))}>{options.data.years.map((y) => <option key={y}>{y}</option>)}</select></label>
         <label>Period type<select value={chosen.period} onChange={(e) => change("period", e.target.value)}><option value="QUARTERLY">Quarterly</option><option value="YEARLY">Yearly</option></select></label>
         {chosen.period === "MONTHLY" && <label key="month">Month<select value={chosen.month} onChange={(e) => change("month", Number(e.target.value))}>{Array.from({ length: 12 }, (_, i) => <option key={i + 1} value={i + 1}>{i + 1}</option>)}</select></label>}
         {chosen.period === "QUARTERLY" && <label key="quarter">Quarter<select value={chosen.quarter} onChange={(e) => change("quarter", Number(e.target.value))}>{Array.from({ length: 4 }, (_, i) => <option key={i + 1} value={i + 1}>{i + 1}</option>)}</select></label>}
       </div>
-      {!chosen.currency && <p role="status">No currency is available from expected or actual data.</p>}
       {!chosen.tenantIds.length && <p role="status">Select at least one tenant to view dashboard data.</p>}
       {ready && summary.isPending && <CoreLoadingState title="Loading KPIs" />}
       {summary.data && !summary.isError && !unavailable && <>
         <p className="business-period">{periodLabel(summary.data.selection)} · {chosen.currency} · Actual period: Asia/Ho_Chi_Minh</p>
         <div className="business-cards">{Object.entries(KPI_NAMES).map(([name, label]) => <KpiCard key={name} name={name} label={label} metric={summary.data.metrics[name]} selected={kpi === name} onSelect={() => setKpi(name)} />)}</div>
+        {summary.data.notices?.map((notice) => <p className="business-warning" role="status" key={notice}>{notice}</p>)}
         {summary.data.metrics.totalSalesVolume.actualStatus === "NO_RECORDED_TRANSACTIONS" && <p role="status">No transactions recorded for the selected filters and period.</p>}
         <label className="business-kpi-select">Chart metric<select value={kpi} onChange={(e) => setKpi(e.target.value)}>{Object.entries(KPI_NAMES).map(([name, label]) => <option key={name} value={name}>{label}</option>)}</select></label>
         <div className="business-charts">
@@ -78,7 +76,7 @@ function DashboardWorkspace({ scope }) {
         {comparison.data && (comparison.data.byTenant.length > 0 || comparison.data.byProposition.length > 0)
           && <BreakdownTable comparison={comparison.data} kpi={kpi} options={options.data} />}
         <p className="business-sync">Last updated: {summary.data.lastUpdatedAt ? new Date(summary.data.lastUpdatedAt).toLocaleString("en-US") : "Not available"}.</p>
-        <p className="business-sync">Expected values use the current configuration. Quarterly expectations are not split into months, and currencies are not converted. Costs above budget are not treated as favorable performance.</p>
+        <p className="business-sync">Expected values use the current configuration. Quarterly expectations are not split into months. Amounts are converted to {chosen.currency} at the current exchange rates. Costs above budget are not treated as favorable performance.</p>
       </>}
     </>}
   </section>;

@@ -2,7 +2,6 @@ import { FeedbackMessage } from "../../../components/FeedbackMessage.jsx";
 import { CoreLoadingState } from "@thinh-17/fe-core";
 import { CorePagination as Pagination } from "@thinh-17/fe-core";
 import { useEffect, useState } from "react";
-import { CurrencySelect } from "../../../components/CurrencySelect.jsx";
 import { keepPreviousData, useMutation, useQuery } from "@tanstack/react-query";
 import { CoreMultiSelect } from "@thinh-17/fe-core";
 import { CoreButton } from "@thinh-17/fe-core";
@@ -362,8 +361,9 @@ export function PropositionForm({
                   }
                 />
                 <label>
-                  Currency *
-                  <CurrencySelect required value={form.currency} onChange={set("currency")} />
+                  Currency
+                  <input disabled value={form.currency} />
+                  <small>Set by the Tenant's onboarding country.</small>
                 </label>
               </div>
               <label>
