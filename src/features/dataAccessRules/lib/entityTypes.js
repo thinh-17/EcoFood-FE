@@ -1,7 +1,6 @@
 export const ENTITY_TYPE_OPTIONS = [
   { value: "BUSINESS_DASHBOARD", label: "Business Dashboard" },
   { value: "INVOICE_DASHBOARD", label: "Invoice Dashboard" },
-  { value: "CUSTOMER_DASHBOARD", label: "Customer Dashboard" },
 ];
 export function ruleEntityTypes(rule) {
   const legacy = rule.accessEntityType === "ALL_DASHBOARDS"
