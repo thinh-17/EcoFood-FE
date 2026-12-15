@@ -6,6 +6,8 @@ import { useNavigate } from "react-router-dom";
 
 import { CoreSelect } from "@thinh-17/fe-core";
 import { CoreFormActions } from "@thinh-17/fe-core";
+import { CoreButton, CoreModal } from "@thinh-17/fe-core";
+import { FiCheckCircle } from "react-icons/fi";
 import { PageHeader as CorePageHeader } from "../../../../components/PageHeader.jsx";
 
 import { COUNTRIES } from "../../../../constants/countries.js";
@@ -383,11 +385,18 @@ export function TenantOnboardingPage() {
         description="First step to enter the ecosystem - become a tenant in our platform"
       />
 
-      {notice && (
-        <p className="tob-notice" role="status">
-          {notice}
-        </p>
-      )}
+      <CoreModal
+        isOpen={!!notice}
+        onClose={() => setNotice(null)}
+        title="Success"
+        size="sm"
+        footer={<CoreButton onClick={() => setNotice(null)}>OK</CoreButton>}
+      >
+        <div className="tob-success" role="status">
+          <FiCheckCircle className="tob-success-icon" aria-hidden="true" />
+          <p>{notice}</p>
+        </div>
+      </CoreModal>
       {submitError && (
         <FeedbackMessage>
           {submitError}
