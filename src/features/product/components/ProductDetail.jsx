@@ -6,7 +6,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CoreModal, CoreToggle } from "@thinh-17/fe-core";
 import { CoreButton } from "@thinh-17/fe-core";
 import { ROUTES } from "../../../constants/routes.js";
-import { getPendingPlanApprovals, getProduct, getProductVersions, productAction, productVersionAction } from "../api/product.api.js";
+import { getPendingPlanApprovals, getProduct, getProductVersions, listProducts, productAction, productVersionAction } from "../api/product.api.js";
 import { canEditProduct, PRODUCT_STATUSES, productDate, productError } from "../lib/product.js";
 import { ProductForm } from "./ProductForm.jsx";
 import { ProductStatus } from "./ProductStatus.jsx";
@@ -46,6 +46,16 @@ export function ProductDetail({ id, scope, canManage = true, onClose, onNotice }
       onNotice(variables.action === "versions" ? "New draft version created." : "Product updated successfully.");
     },
   });
+  // A Proposition may only use its own Enterprise's Products; an Enterprise
+  // also sees those of its regional enterprises here, so check ownership
+  // before offering "Create Proposition".
+  const ownSearch = query.data?.code || query.data?.name;
+  const own = useQuery({
+    queryKey: ["products", scope, "own", id, ownSearch],
+    queryFn: ({ signal }) => listProducts({ search: ownSearch, ownOnly: true, page: 0, size: 100 }, signal),
+    enabled: canManage && Boolean(ownSearch),
+  });
+  const isOwnProduct = own.data?.content?.some((row) => row.id === id) ?? false;
   if (query.isPending) return <CoreLoadingState title="Loading product" />;
   if (query.isError) return <FeedbackMessage error={query.error}>{productError(query.error)} <button onClick={() => query.refetch()}>Retry</button></FeedbackMessage>;
   const latestProduct = query.data;
@@ -105,7 +115,7 @@ export function ProductDetail({ id, scope, canManage = true, onClose, onNotice }
   const extraFooterActions = formStep === 4 && <>
     <button type="button" disabled={mutation.isPending} onClick={onClose}>Close</button>
     {canManage && product.status === "PENDING_REVIEW" && <><button type="button" disabled={mutation.isPending || rejecting} onClick={() => setRejecting(true)}>Reject</button><button type="button" className="product-primary" disabled={mutation.isPending || rejecting || checkingApprovals} onClick={startApprove}>{checkingApprovals ? "Checking..." : "Approve"}</button></>}
-    {canManage && (latestProduct.status === "PENDING_REVIEW" || latestProduct.status === "APPROVED") && approvedProcess && <button type="button" disabled={mutation.isPending} onClick={createProposition}>Create Proposition</button>}
+    {canManage && isOwnProduct && (latestProduct.status === "PENDING_REVIEW" || latestProduct.status === "APPROVED") && approvedProcess && <button type="button" disabled={mutation.isPending} onClick={createProposition}>Create Proposition</button>}
   </>;
   return <div className="product-detail">
     <div className="product-section-heading"><h3>{product.name}</h3><ProductStatus status={product.status} /></div>
