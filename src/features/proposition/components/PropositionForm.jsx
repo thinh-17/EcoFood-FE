@@ -69,12 +69,15 @@ export function PropositionForm({
       "products",
       options.scope,
       "proposition-source",
+      "own",
       hasSearched ? term : null,
       page,
     ],
     queryFn: ({ signal }) =>
       listProducts(
-        { search: hasSearched ? term : undefined, page, size: 20 },
+        // A Proposition may only use its own Enterprise's Products, not those
+        // of the regional enterprises the Product Library also lists.
+        { search: hasSearched ? term : undefined, page, size: 20, ownOnly: true },
         signal,
       ),
     placeholderData: keepPreviousData,
