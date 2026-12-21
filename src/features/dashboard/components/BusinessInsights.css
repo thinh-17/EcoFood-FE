@@ -1,0 +1,55 @@
+.insights { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+.insight-row { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 16px; }
+.insight-row > :only-child { grid-column: 1 / -1; }
+.insight-panel__header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
+.business-dashboard .insight-panel__header h2 { margin: 0; }
+.insight-panel__header .insight-metric { width: 220px; }
+.insight-cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+.insight-card, .insight-panel { background: white; border: 1px solid var(--fnb-line); border-radius: 8px; padding: 20px; min-width: 0; }
+.insight-panel h2 { font-size: 16px; font-weight: 600; margin: 0 0 16px; }
+.insight-card h2 { font-size: 13px; font-weight: 500; color: var(--fnb-muted); margin: 0 0 6px; }
+.insight-card { --kpi: var(--fnb-accent); border-left: 4px solid var(--kpi); padding: 14px 16px; transition: transform .2s, box-shadow .2s; }
+.insight-card:hover { transform: translateY(-2px); box-shadow: 0 6px 18px color-mix(in srgb, var(--kpi) 16%, transparent); }
+.insight-card strong { display: block; font-size: 22px; font-weight: 650; overflow-wrap: anywhere; }
+.insight-card p, .insight-panel p { font-size: 12px; margin: 10px 0 0; }
+.insight-target + .insight-target { margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--fnb-line); }
+.insight-target h3 { font-size: 13px; font-weight: 600; margin: 0; }
+.insight-progress { height: 10px; margin-top: 12px; background: var(--fnb-canvas); border-radius: 5px; overflow: hidden; }
+.insight-progress span { display: block; height: 100%; background: var(--fnb-accent); }
+.insight-share { display: block; height: 3px; margin-top: 6px; background: var(--fnb-accent); border-radius: 2px; }
+.ranking-podium { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; align-items: end; list-style: none; margin: 0; padding: 0; }
+.ranking-card { --medal: #d4a017; --tint: #fdf4d9; grid-row: 1; display: flex; flex-direction: column; overflow: hidden; text-align: center; background: linear-gradient(180deg, var(--tint), white 75%); border: 1px solid color-mix(in srgb, var(--medal) 40%, white); border-radius: 14px; min-width: 0; }
+.ranking-card--1 { grid-column: 2; box-shadow: 0 10px 28px rgb(212 160 23 / 0.22); }
+.ranking-card--2 { --medal: #8d99ab; --tint: #edf1f6; grid-column: 1; }
+.ranking-card--3 { --medal: #b87333; --tint: #f9ebdf; grid-column: 3; }
+.ranking-card__media { position: relative; display: flex; justify-content: center; padding-top: 24px; }
+.ranking-card--1 .ranking-card__media { padding-top: 40px; }
+.ranking-card__rank { position: absolute; top: 12px; left: 12px; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--medal); color: white; font-weight: 700; border: 2px solid white; box-shadow: 0 2px 6px rgb(0 0 0 / 0.18); }
+.ranking-card__body { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 16px; }
+.ranking-card__name { font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
+.ranking-card__revenue { font-size: 22px; font-weight: 700; overflow-wrap: anywhere; }
+.ranking-card--1 .ranking-card__revenue { font-size: 28px; }
+.ranking-card__share { width: 100%; font-size: 12px; color: var(--fnb-muted); }
+.ranking-card__bar { display: block; height: 6px; margin-bottom: 4px; background: var(--fnb-line); border-radius: 3px; overflow: hidden; }
+.ranking-card__bar span { display: block; height: 100%; background: var(--medal); }
+.ranking-card__gap { font-size: 12px; font-weight: 600; color: var(--fnb-muted); }
+.ranking-card dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; width: 100%; margin: 4px 0 0; padding-top: 12px; border-top: 1px solid var(--fnb-line); }
+.ranking-card dt { font-size: 11px; color: var(--fnb-muted); }
+.ranking-card dd { margin: 2px 0 0; font-size: 13px; font-weight: 600; overflow-wrap: anywhere; }
+.ranking-image { display: grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: 8px; object-fit: cover; background: var(--fnb-canvas); color: var(--fnb-muted); font-weight: 600; }
+.ranking-card .ranking-image { width: 76px; height: 76px; border-radius: 50%; font-size: 24px; background: white; border: 3px solid var(--medal); color: var(--fnb-muted); }
+.ranking-card--1 .ranking-image { width: 96px; height: 96px; font-size: 30px; }
+.ranking-card--cover .ranking-image { width: 96px; height: 96px; border-radius: 14px; object-fit: contain; }
+.ranking-card--cover.ranking-card--1 .ranking-image { width: 120px; height: 120px; }
+.business-table .ranking-table td:nth-child(2), .business-table .ranking-table th:nth-child(2) { text-align: left; }
+.ranking-name { display: flex; align-items: center; gap: 10px; }
+.ranking-name > span:last-child { flex: 1; min-width: 0; }
+.ranking-podium + .business-table { margin-top: 20px; }
+@media (max-width: 700px) {
+  .ranking-podium { grid-template-columns: minmax(0, 1fr); }
+  .ranking-card, .ranking-card--1, .ranking-card--2, .ranking-card--3 { grid-row: auto; grid-column: 1; }
+}
+@media (max-width: 1000px) { .insight-row { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 1200px) { .insight-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 380px) { .insight-cards { grid-template-columns: minmax(0, 1fr); } }
+@media (prefers-reduced-motion: reduce) { .insight-card { transition: none; } .insight-card:hover { transform: none; } }

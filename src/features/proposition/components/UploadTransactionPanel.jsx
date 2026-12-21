@@ -97,7 +97,9 @@ export function UploadTransactionPanel({ proposition: p }) {
           become one invoice — <code>invoiceHolder.*</code> columns must carry
           the same value on every row of that invoice, while{" "}
           <code>item.*</code> columns are per row. A blank cell means that
-          field is omitted, not an empty value. Pick a Sale Orchestrator below
+          field is omitted, not an empty value. <code>actualPrice</code> is in your{" "}
+          Tenant&apos;s own currency (USD when your country&apos;s currency is not
+          supported). Pick a Sale Orchestrator below
           to see the exact columns its configured fields require.
         </p>
         <label className="upload-transaction-orchestrator-picker">

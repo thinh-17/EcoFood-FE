@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { CoreSelect } from "@thinh-17/fe-core";
 import { CoreButton } from "@thinh-17/fe-core";
-import { savePlan, submitPlan } from "../api/proposition.api.js";
+import { savePlan, submitPlan, getCurrencySettings } from "../api/proposition.api.js";
 import { getProduct, getProductProcesses } from "../../product/api/product.api.js";
 import { useTouched } from "../../../hooks/useTouched.js";
 import {
@@ -16,7 +16,6 @@ import {
 import { Field } from "./PropositionFields.jsx";
 import { PlanSourceVersionPicker } from "./PlanSourceVersionPicker.jsx";
 import { COUNTRIES } from "../../../constants/countries.js";
-import { CurrencySelect } from "../../../components/CurrencySelect.jsx";
 import { ProductUnitInput } from "../../product/components/ProductUnitInput.jsx";
 import { ProductCategoryInput } from "../../product/components/ProductCategoryInput.jsx";
 import { ProductCostingPanel } from "../../product/components/ProductCostingPanel.jsx";
@@ -31,6 +30,8 @@ const STEP_DESCRIPTIONS = [
 
 const isQuantityInvalid = (value) => !(value !== "" && Number.isFinite(Number(value)) && Number(value) > 0);
 const isDurationInvalid = (value) => !(value !== "" && Number.isFinite(Number(value)) && Number(value) >= 0 && Number.isInteger(Number(value)));
+
+const TENANT_TYPES = [["BRAND", "Brand"], ["ECOSYSTEM_PARTNER", "Ecosystem Partner"]];
 
 export function PlanForm({
   proposition: p,
@@ -54,7 +55,6 @@ export function PlanForm({
   const set = (field, value) => setForm((current) => ({ ...current, [field]: value }));
   const changeRow = (field, index, key, value) => set(field, form[field].map((row, i) => i === index ? { ...row, [key]: value } : row));
   const remove = (field, index) => set(field, form[field].filter((_, i) => i !== index));
-  const country = form.regionIds[0] ?? "";
   // A Plan binds its own Product, and its own version of that Product —
   // independently of its siblings and of the Proposition itself, which no
   // longer pins a single Product at all. Names for the Select below; the
@@ -89,18 +89,26 @@ export function PlanForm({
       ...(match ? cloneFromSource(match) : {}),
     }));
   };
-  // No Distribution Sub-Tenants picker anymore — every Proposition partner
-  // that operates in the chosen Country of Sale is automatically included
-  // (the backend requires every Plan tenant's country to match the Plan's
-  // own Country of Sale, so this can't include partners from other countries).
-  const chooseCountry = (value) =>
-    setForm((previous) => ({
-      ...previous,
-      regionIds: value ? [value] : [],
-      tenantIds: value
-        ? p.eligibleTenants.filter((t) => t.country === value).map((t) => t.id)
-        : [],
-    }));
+  // The Plan's countries follow from the Sub-Tenants ticked for it.
+  const toggleTenant = (id) =>
+    setForm((previous) => {
+      const ticked = previous.tenantIds.includes(id)
+        ? previous.tenantIds.filter((item) => item !== id)
+        : [...previous.tenantIds, id];
+      const chosen = p.eligibleTenants.filter((t) => ticked.includes(t.id));
+      return {
+        ...previous,
+        tenantIds: chosen.map((t) => t.id),
+        regionIds: [...new Set(chosen.map((t) => t.country).filter(Boolean))].sort((a, b) => a.localeCompare(b)),
+      };
+    });
+  // A new Plan always takes the creating Tenant's currency; an existing Plan keeps its own.
+  const settings = useQuery({
+    queryKey: ["proposition-currency-settings"],
+    queryFn: ({ signal }) => getCurrencySettings(signal),
+    enabled: !plan,
+  });
+  const currency = plan ? form.currency : (settings.data?.defaultCurrency ?? form.currency);
   const mutation = useMutation({
     mutationFn: async ({ body, submit }) => {
       const result = await savePlan(p.id, plan?.id, body);
@@ -115,18 +123,18 @@ export function PlanForm({
     onSuccess: onSaved,
   });
   function goNext() {
-    touchAll(["productId", "productVersion", "name", "country"]);
-    if (step === 0 && (!form.productId || !form.productVersion || !form.name.trim() || !country)) {
-      setValidation("A source product, its version, Plan name and a Country of Sale are required.");
+    touchAll(["productId", "productVersion", "name", "tenants"]);
+    if (step === 0 && (!form.productId || !form.productVersion || !form.name.trim() || !form.tenantIds.length)) {
+      setValidation("A source product, its version, Plan name and at least one Sub-Tenant are required.");
       return;
     }
     setValidation("");
     setStep(step + 1);
   }
   function submitWith(submit) {
-    touchAll(["productId", "productVersion", "name", "country"]);
+    touchAll(["productId", "productVersion", "name", "tenants"]);
     try {
-      const body = planPayload(form, p);
+      const body = planPayload({ ...form, currency }, p);
       setValidation("");
       mutation.mutate({ body, submit });
     } catch (error) {
@@ -251,25 +259,32 @@ export function PlanForm({
                     <input disabled value={plan.code} />
                   </label>
                 )}
-                <label className={touched.country && !country ? "fe-field-invalid" : ""}>
-                  Country of Sale *
-                  <CoreSelect
-                    value={country}
-                    onChange={(value) => chooseCountry(value)}
-                    onBlur={touch("country")}
-                    options={[
-                      { value: "", label: "Select Country of Sale" },
-                      ...p.definition.regionIds.map((id) => ({
-                        value: id,
-                        label: `${COUNTRIES.find((c) => c.code === id)?.name ?? id} (${id})`,
-                      })),
-                    ]}
-                  />
-                  {touched.country && !country && (
-                    <span className="fe-field-error">Country of Sale is required.</span>
-                  )}
-                </label>
               </div>
+              <fieldset className={touched.tenants && !form.tenantIds.length ? "prop-tenant-picker fe-field-invalid" : "prop-tenant-picker"}>
+                <legend>Sub-Tenants *</legend>
+                {TENANT_TYPES.map(([type, label]) => {
+                  const tenants = p.eligibleTenants.filter((t) => t.partnerType === type);
+                  return tenants.length > 0 && (
+                    <div key={type}>
+                      <strong>{label}</strong>
+                      {tenants.map((tenant) => (
+                        <label className="prop-check" key={tenant.id}>
+                          <input
+                            type="checkbox"
+                            checked={form.tenantIds.includes(tenant.id)}
+                            disabled={!tenant.country}
+                            onChange={() => { touch("tenants")(); toggleTenant(tenant.id); }}
+                          />
+                          {tenant.name} ({COUNTRIES.find((c) => c.code === tenant.country)?.name ?? tenant.country ?? "no onboarding country"})
+                        </label>
+                      ))}
+                    </div>
+                  );
+                })}
+                {touched.tenants && !form.tenantIds.length && (
+                  <span className="fe-field-error">Select at least one Sub-Tenant.</span>
+                )}
+              </fieldset>
               <ProductCategoryInput value={form.category} onChange={(value) => set("category", value)} />
               <label>
                 Description
@@ -393,18 +408,18 @@ export function PlanForm({
           {step === 3 && (
             <>
               <label>
-                Currency *
-                <CurrencySelect value={form.currency} onChange={(value) => set("currency", value)} />
-                <small>Applies to all costs and the selling price. Changing currency does not convert amounts.</small>
+                Currency
+                <input disabled value={currency} />
+                <small>Set by the Tenant's onboarding country. Applies to all costs and the selling price.</small>
               </label>
-              <ProductCostingPanel currency={form.currency} costing={form.costing} onChange={(value) => set("costing", value)} showBasePrice={false} invalidFields={invalidCosts} />
+              <ProductCostingPanel currency={currency} costing={form.costing} onChange={(value) => set("costing", value)} showBasePrice={false} invalidFields={invalidCosts} />
               <div className="prop-subcard">
                 <strong>Selling price</strong>
                 <div className="prop-grid">
                   <Field label="Selling price" type="number" min="0" step="any" value={form.sellingPrice} onChange={(value) => set("sellingPrice", value)} />
                   <label>
                     Currency
-                    <input disabled value={form.currency} />
+                    <input disabled value={currency} />
                   </label>
                 </div>
                 <Field label="Pricing note" value={form.pricingNote} onChange={(value) => set("pricingNote", value)} />

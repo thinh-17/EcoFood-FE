@@ -6,6 +6,8 @@ export const listPropositions = async (params, signal) =>
   unwrapData(await apiClient.get(base, { params, signal }));
 export const propositionOptions = async (signal) =>
   unwrapData(await apiClient.get(`${base}/options`, { signal }));
+export const getCurrencySettings = async (signal) =>
+  unwrapData(await apiClient.get(`${base}/settings`, { signal }));
 export const getProposition = async (id, signal) =>
   unwrapData(await apiClient.get(path(id), { signal }));
 // GET /api/v1/propositions/{id}/plans/directory — one row per Plan visible

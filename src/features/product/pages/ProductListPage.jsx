@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useLocation, useNavigate } from "react-router-dom";
 import { CoreSelect, CoreTable } from "@thinh-17/fe-core";
 import { PageHeader as CorePageHeader } from "../../../components/PageHeader.jsx";
-import { FiFilter, FiMoreHorizontal, FiPlus, FiSearch } from "react-icons/fi";
+import { FiBox, FiFilter, FiPlus, FiSearch } from "react-icons/fi";
 import { ROUTES } from "../../../constants/routes.js";
 import { useAuthStore } from "../../auth/store/authStore.js";
 import { useCurrentRoles } from "../../auth/hooks/useCurrentRoles.js";
@@ -15,6 +15,18 @@ import { ProductStatus } from "../components/ProductStatus.jsx";
 import "./ProductListPage.css";
 
 const PAGE_SIZE = 20;
+
+function productPrice(pricing) {
+  if (pricing?.sellingPrice == null) return "—";
+  return new Intl.NumberFormat("vi-VN", { style: "currency", currency: pricing.currency || "VND" }).format(pricing.sellingPrice);
+}
+
+/** Decorative: the product name beside it already labels the row. */
+function ProductThumbnail({ url }) {
+  const [failed, setFailed] = useState(false);
+  if (!url || failed) return <span className="product-thumb" aria-hidden="true"><FiBox /></span>;
+  return <img className="product-thumb" src={url} alt="" loading="lazy" onError={() => setFailed(true)} />;
+}
 
 export function ProductListPage() {
   const scope = useAuthStore((state) => state.tenantId);
@@ -49,15 +61,23 @@ function ProductDirectory({ scope, canManage }) {
   const pendingFilters = params !== JSON.stringify({ page, size: PAGE_SIZE, search: search.trim() || undefined, type: type || undefined, status: status || undefined });
   const busy = query.isFetching || pendingFilters;
   const columns = useMemo(() => [
-    { accessorKey: "code", header: "Product code", cell: ({ row }) => <span className="product-id" title={row.original.id}>{row.original.code || row.original.id}</span> },
-    { accessorKey: "name", header: "Product name", cell: ({ row }) => <button className="product-name" onClick={() => navigate(`${ROUTES.PRODUCTS}/${row.original.id}`)}>{row.original.name}</button> },
+    { accessorKey: "name", header: "Product", cell: ({ row }) => {
+      const { id, name, code, category, imageUrl } = row.original;
+      // No handler of its own: the click (mouse or keyboard) bubbles to the row.
+      return <button type="button" className="product-item">
+        <ProductThumbnail key={imageUrl} url={imageUrl} />
+        <span className="product-item__text">
+          <span className="product-item__name">{name}</span>
+          <span className="product-item__meta">{[code || id, category].filter(Boolean).join(" · ")}</span>
+        </span>
+      </button>;
+    } },
     { accessorKey: "type", header: "Product type", cell: ({ getValue }) => <span className={`product-type product-type--${getValue()?.toLowerCase()}`}>{PRODUCT_TYPES[getValue()] ?? getValue()}</span> },
-    { accessorKey: "category", header: "Category", cell: ({ getValue }) => getValue() || "—" },
-    { accessorKey: "version", header: "Version" },
+    { id: "price", header: "Selling price", cell: ({ row }) => productPrice(row.original.pricing) },
+    { accessorKey: "version", header: "Version", cell: ({ getValue }) => `v${getValue()}` },
     { accessorKey: "status", header: "Status", cell: ({ getValue }) => <ProductStatus status={getValue()} /> },
     { accessorKey: "approvedAt", header: "Approved date", cell: ({ getValue }) => productDate(getValue()) },
-    { id: "actions", header: "Actions", cell: ({ row }) => <button className="product-more" aria-label={`View details and actions for ${row.original.name}`} title="Details and actions" onClick={() => navigate(`${ROUTES.PRODUCTS}/${row.original.id}`)}><FiMoreHorizontal /></button> },
-  ], [navigate]);
+  ], []);
   return <section className="product-page" aria-label="Products">
     <CorePageHeader title="Products" description="Manage product catalog, versions and lifecycle."
       aside={canManage && <button className="product-primary" onClick={() => navigate(ROUTES.PRODUCT_NEW)}><FiPlus />Create Product</button>} />
@@ -75,6 +95,7 @@ function ProductDirectory({ scope, canManage }) {
     <fieldset className="product-directory-table" disabled={busy || query.isError} aria-busy={busy}>
       <CoreTable
         columns={columns}
+        onRowClick={(product) => { if (!busy) navigate(`${ROUTES.PRODUCTS}/${product.id}`); }}
         data={query.isError ? [] : rows}
         loading={busy}
         page={currentPage}

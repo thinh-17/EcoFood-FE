@@ -5,4 +5,5 @@ const get = (path, params) => apiClient.get(`/api/v1/dashboard/${path}`, { param
 export const businessDashboardApi = {
   filters: () => get("filters"), summary: (params) => get("summary", params),
   trends: (params) => get("trends", params), comparison: (params) => get("comparison", params),
+  insights: (params) => get("insights", params),
 };

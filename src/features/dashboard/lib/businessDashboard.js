@@ -14,7 +14,7 @@ export function dashboardDefaults(options) {
   return { tenantIds, propositionId: "", currency: options.currencies[0] || "", year, period: "QUARTERLY", month, quarter: Math.ceil(month / 3) };
 }
 export function dashboardParams(filters) {
-  if (Array.isArray(filters.tenantIds)) return { tenantIds: [...new Set(filters.tenantIds)].sort().join(","),
+  if (Array.isArray(filters.tenantIds)) return { tenantIds: [...new Set(filters.tenantIds)].sort((a, b) => a.localeCompare(b)).join(","),
     propositionId: filters.propositionId || undefined, currency: filters.currency, year: Number(filters.year), period: filters.period,
     quarter: filters.period === "QUARTERLY" ? Number(filters.quarter) : undefined };
   return { tenantId: filters.tenantId === "__TOTAL__" ? undefined : filters.tenantId,
@@ -32,7 +32,7 @@ export function expectedLabel(metric) {
   if (metric?.expected != null) return formatDashboardValue(metric.expected, metric.unit);
   if (metric?.expectedStatus === "OVERLAPPING_PERIODS") return "Overlapping expected periods";
   if (metric?.expectedStatus === "CURRENCY_UNVERIFIED") return "Expected currency is unverified";
-  if (metric?.expectedStatus === "CURRENCY_MISMATCH") return "Expected currency mismatch";
+  if (metric?.expectedStatus === "CURRENCY_MISMATCH") return "Exchange rate is missing for expected values";
   return "Expected values are not configured";
 }
 export function periodLabel(selection) {

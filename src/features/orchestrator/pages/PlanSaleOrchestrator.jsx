@@ -209,8 +209,8 @@ function SaleOrchestratorForm({ row, proposition, plans, onSaved, onCancel }) {
             )}
             {list === "invoiceHolder" && createCustomer && (
               <p className="sale-muted">
-                A submitted invoice's email is matched against an existing Customer account to
-                auto-link the Invoice — see the external-customer onboarding flow.
+                Each submitted invoice is linked to the Customer account of its email. If there
+                is no account yet, one is created and invited by email.
               </p>
             )}
             <SaleConfigurationFieldTable

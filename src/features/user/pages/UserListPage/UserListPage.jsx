@@ -9,16 +9,27 @@ import { PageHeader as CorePageHeader } from "../../../../components/PageHeader.
 import { ROUTES } from "../../../../constants/routes.js";
 import { useUserDirectory } from "../../hooks/useUserDirectory.js";
 import { UserCreateForm } from "../../components/UserCreateForm.jsx";
+import { accountDisplayName, accountInitials } from "../../../account/lib/account.lib.js";
 import "./UserListPage.css";
 
 const PAGE_SIZE = 20;
 
 const COLUMNS = [
-  { accessorKey: "firstName", header: "First Name", meta: { sortable: true, sortField: "firstName" } },
-  { accessorKey: "lastName", header: "Last Name" },
-  { accessorKey: "email", header: "Email" },
+  { accessorKey: "firstName", header: "User", meta: { sortable: true, sortField: "firstName" }, cell: ({ row }) => <UserIdentity user={row.original} /> },
   { accessorKey: "relationship", header: "Relationship" },
 ];
+
+// The button has no handler of its own: its click bubbles to the row.
+function UserIdentity({ user }) {
+  const name = accountDisplayName(user);
+  return <button type="button" className="user-identity">
+    <span className="user-identity__avatar" aria-hidden="true">{accountInitials(user)}</span>
+    <span className="user-identity__text">
+      <span className="user-identity__name">{name}</span>
+      {user.email && user.email !== name && <span className="user-identity__email">{user.email}</span>}
+    </span>
+  </button>;
+}
 
 /** Mirrors TenantListPage's directory + row-click detail pattern exactly. */
 export function UserListPage() {

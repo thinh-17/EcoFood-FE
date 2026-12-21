@@ -17,6 +17,7 @@ import { useCustomerProfile } from "../../customer/hooks/useCustomerProfile.js";
 import { complaintApi as api } from "../api/complaint.api.js";
 import { complaintAccess, complaintStatuses, complaintError, complaintTypes, complaintTypeLabel } from "../lib/complaint.js";
 import { customerComplaintRoot } from "../lib/customerComplaintUpdates.js";
+import { shortId } from "../../../lib/shortId.js";
 import "./ComplaintPage.css";
 
 const transitionLabels = { WAITING_REPORTER: "Request information", IN_PROGRESS: "Resume processing", RESOLVED: "Resolve complaint" };
@@ -63,10 +64,13 @@ function Workspace({ header, customer = false, scope, tenantId }) {
   async function create(data) { try { const row = await mutation.mutateAsync(() => api.create(data)); setSelected(row.id); setCreating(false); } catch { /* Preserve form for retry. */ } }
   function filter(setter, value) { setter(value); setPage(0); }
   const columns = [
-    { accessorKey: "id", header: "Complaint ID" },
-    { accessorKey: "invoiceId", header: "Invoice ID", cell: ({ row }) => row.original.complaintType === "TENANT" ? row.original.invoiceId : "—" },
-    { accessorKey: "subject", header: "Subject", cell: ({ row }) => <button type="button" className="complaint-subject">{row.original.subject}</button> },
+    { accessorKey: "subject", header: "Subject", cell: ({ row }) => <button type="button" className="complaint-subject">
+      <span className="complaint-subject__title">{row.original.subject}</span>
+      <span className="complaint-subject__id" title={row.original.id}>{shortId(row.original.id)}</span>
+    </button> },
     { accessorKey: "complaintType", header: "Type", cell: ({ getValue }) => complaintTypeLabel(getValue()) },
+    { accessorKey: "invoiceId", header: "Invoice ID", cell: ({ row }) => row.original.complaintType === "TENANT"
+      ? <span title={row.original.invoiceId}>{shortId(row.original.invoiceId)}</span> : "—" },
     { accessorKey: "status", header: "Status", cell: ({ getValue }) => <StatusBadge status={getValue()} /> },
     { accessorKey: "updatedAt", header: "Updated", cell: ({ getValue }) => date(getValue()) },
   ];

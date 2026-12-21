@@ -315,7 +315,7 @@ export function planPayload(form, p) {
   if (!form.productVersion)
     throw new Error("Select a source product version.");
   if (!form.name.trim() || form.regionIds.length !== 1 || !form.tenantIds.length)
-    throw new Error("Plan name and a Country of Sale are required.");
+    throw new Error("Plan name and at least one Sub-Tenant are required.");
   if (form.imageUrl.trim()) {
     let valid = false;
     try {

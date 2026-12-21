@@ -1,5 +1,5 @@
 export function invoiceTenantSelection(ids) {
-  return [...new Set(ids)].sort().join(",");
+  return [...new Set(ids)].sort((a, b) => a.localeCompare(b)).join(",");
 }
 
 export function invoicePropositions(invoice) {

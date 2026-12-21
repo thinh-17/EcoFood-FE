@@ -79,3 +79,9 @@
 
 .user-detail-form__footer { margin: 24px 0 0; padding: 16px 0 0; }.access-permissions__header { flex-wrap: wrap; }.user-detail-form { background: white; border: 1px solid var(--fnb-line); border-radius: 8px; padding: 24px; }.user-list-page .fe-table { min-width: 540px; }
 @media (max-width: 600px) { .user-detail-form { padding: 16px; } }
+.user-identity { display: flex; align-items: center; gap: 12px; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.user-identity__avatar { flex: 0 0 40px; height: 40px; display: grid; place-items: center; border-radius: 50%; background: var(--fnb-accent-soft); color: var(--fnb-accent); font-size: 13px; font-weight: 700; }
+.user-identity__text { display: grid; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
+.user-identity__name { font-weight: 600; }
+.user-identity__email { color: var(--fnb-muted); font-size: 12px; }
+.user-list-page .fe-table__tr--clickable:hover .user-identity__name { color: var(--fnb-accent); text-decoration: underline; }
