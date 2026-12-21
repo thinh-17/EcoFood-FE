@@ -99,7 +99,7 @@ export function PlanForm({
       return {
         ...previous,
         tenantIds: chosen.map((t) => t.id),
-        regionIds: [...new Set(chosen.map((t) => t.country).filter(Boolean))].sort(),
+        regionIds: [...new Set(chosen.map((t) => t.country).filter(Boolean))].sort((a, b) => a.localeCompare(b)),
       };
     });
   // A new Plan always takes the creating Tenant's currency; an existing Plan keeps its own.
