@@ -1,17 +1,19 @@
 import { FeedbackMessage } from "../../../components/FeedbackMessage.jsx";
 import { DashboardTenantPicker } from "../components/DashboardTenantPicker.jsx";
 import { DashboardAccessDenied, DashboardNoAccess } from "../components/DashboardAccessDenied.jsx";
-import { CoreLoadingState } from "@thinh-17/fe-core";
+import { CoreLoadingState, CoreSelect } from "@thinh-17/fe-core";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { PageHeader as CorePageHeader } from "../../../components/PageHeader.jsx";
-import { FiRefreshCw, FiAlertCircle } from "react-icons/fi";
-import { BarChart, Bar, LineChart, Line, CartesianGrid, XAxis, YAxis, Tooltip, Legend, ResponsiveContainer } from "recharts";
+import { FiAlertCircle, FiCreditCard, FiDollarSign, FiRefreshCw, FiShoppingBag, FiTrendingUp } from "react-icons/fi";
+import { LineChart, Line, CartesianGrid, XAxis, YAxis, Tooltip, Legend, ResponsiveContainer } from "recharts";
 import { useAuthStore } from "../../auth/store/authStore.js";
 import { decodeJwt } from "../../auth/lib/jwt.js";
 import { businessDashboardApi as api } from "../api/businessDashboard.api.js";
 import { KPI_NAMES, canReadBusinessDashboard, dashboardDefaults, dashboardParams, formatDashboardValue, expectedLabel, periodLabel, dashboardError, dashboardChartValue } from "../lib/businessDashboard.js";
+import { BusinessInsights } from "../components/BusinessInsights.jsx";
+import { useCountUp } from "../hooks/useCountUp.js";
 import "./BusinessDashboardPage.css";
 
 export function BusinessDashboardPage() {
@@ -30,36 +32,34 @@ function DashboardWorkspace({ scope }) {
   const summary = useQuery({ queryKey: [...root, "summary", params], queryFn: () => api.summary(params), enabled: ready, retry: false });
   const trends = useQuery({ queryKey: [...root, "trends", params], queryFn: () => api.trends(params), enabled: ready, retry: false });
   const comparison = useQuery({ queryKey: [...root, "comparison", params], queryFn: () => api.comparison(params), enabled: ready, retry: false });
+  const insights = useQuery({ queryKey: [...root, "insights", params], queryFn: () => api.insights(params), enabled: ready, retry: false });
   function change(field, value) {
     setDraft((previous) => ({ ...(previous || chosen), [field]: value, ...(field === "tenantIds" ? { propositionId: "" } : {}) }));
   }
-  const error = options.error || summary.error || trends.error || comparison.error;
+  const error = options.error || summary.error || trends.error || comparison.error || insights.error;
   const unavailable = error?.response?.status === 403 || error?.response?.status === 401;
   const selectedScope = new Set((options.data?.tenants || []).filter((t) => chosen?.tenantIds.includes(t.id))
     .flatMap((t) => t.scopeTenantIds || [t.id]));
   const availableProps = (options.data?.propositions || []).filter((p) => p.tenantIds.some((id) => selectedScope.has(id)));
   const chartData = (trends.data || []).map((row) => ({ name: periodLabel(row.selection), row,
     actual: dashboardChartValue(row.metrics[kpi]?.actual), expected: dashboardChartValue(row.metrics[kpi]?.expected) }));
-  const single = summary.data ? [{ name: periodLabel(summary.data.selection), row: summary.data,
-    actual: dashboardChartValue(summary.data.metrics[kpi].actual), expected: dashboardChartValue(summary.data.metrics[kpi].expected) }] : [];
   if (options.error?.response?.status === 403 || options.data && !options.data.tenants.some((t) => t.accessible !== false))
     return <DashboardAccessDenied title="Business Dashboard" />;
   return <section className="business-dashboard">
     <CorePageHeader title="Business Dashboard" description="Compare expected and actual performance by tenant, proposition, period and currency." />
-    <button className="business-refresh" onClick={() => client.invalidateQueries({ queryKey: root })}><FiRefreshCw /> Refresh</button>
     {options.isPending && <CoreLoadingState title="Loading dashboard scope" />}
     {unavailable ? <DashboardNoAccess /> : error && <FeedbackMessage error={error}><FiAlertCircle /> {dashboardError(error)}</FeedbackMessage>}
     {options.data && chosen && <>
+      <div className="business-actions"><button className="business-refresh" onClick={() => client.invalidateQueries({ queryKey: root })}><FiRefreshCw /> Refresh</button></div>
       <div className="business-filters">
         <DashboardTenantPicker tenants={options.data.tenants} selected={chosen.tenantIds} onChange={(ids) => change("tenantIds", ids)} />
-        <label>Proposition<select value={chosen.propositionId} onChange={(e) => change("propositionId", e.target.value)}>
-          <option value="">All within your scope</option>{availableProps.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-        </select></label>
+        <div className="business-field"><span>Proposition</span><CoreSelect aria-label="Proposition" value={chosen.propositionId} onChange={(value) => change("propositionId", value)}
+          options={[{ value: "", label: "All within your scope" }, ...availableProps.map((p) => ({ value: p.id, label: p.name }))]} /></div>
         <label>Currency<input disabled value={chosen.currency} /></label>
-        <label>Year<select value={chosen.year} onChange={(e) => change("year", Number(e.target.value))}>{options.data.years.map((y) => <option key={y}>{y}</option>)}</select></label>
-        <label>Period type<select value={chosen.period} onChange={(e) => change("period", e.target.value)}><option value="QUARTERLY">Quarterly</option><option value="YEARLY">Yearly</option></select></label>
-        {chosen.period === "MONTHLY" && <label key="month">Month<select value={chosen.month} onChange={(e) => change("month", Number(e.target.value))}>{Array.from({ length: 12 }, (_, i) => <option key={i + 1} value={i + 1}>{i + 1}</option>)}</select></label>}
-        {chosen.period === "QUARTERLY" && <label key="quarter">Quarter<select value={chosen.quarter} onChange={(e) => change("quarter", Number(e.target.value))}>{Array.from({ length: 4 }, (_, i) => <option key={i + 1} value={i + 1}>{i + 1}</option>)}</select></label>}
+        <div className="business-field"><span>Year</span><CoreSelect aria-label="Year" value={chosen.year} onChange={(value) => change("year", value)} options={options.data.years.map((y) => ({ value: y, label: String(y) }))} /></div>
+        <div className="business-field"><span>Period type</span><CoreSelect aria-label="Period type" value={chosen.period} onChange={(value) => change("period", value)} options={[{ value: "QUARTERLY", label: "Quarterly" }, { value: "YEARLY", label: "Yearly" }]} /></div>
+        {chosen.period === "MONTHLY" && <div className="business-field" key="month"><span>Month</span><CoreSelect aria-label="Month" value={chosen.month} onChange={(value) => change("month", value)} options={Array.from({ length: 12 }, (_, i) => ({ value: i + 1, label: String(i + 1) }))} /></div>}
+        {chosen.period === "QUARTERLY" && <div className="business-field" key="quarter"><span>Quarter</span><CoreSelect aria-label="Quarter" value={chosen.quarter} onChange={(value) => change("quarter", value)} options={Array.from({ length: 4 }, (_, i) => ({ value: i + 1, label: String(i + 1) }))} /></div>}
       </div>
       {!chosen.tenantIds.length && <p role="status">Select at least one tenant to view dashboard data.</p>}
       {ready && summary.isPending && <CoreLoadingState title="Loading KPIs" />}
@@ -68,11 +68,16 @@ function DashboardWorkspace({ scope }) {
         <div className="business-cards">{Object.entries(KPI_NAMES).map(([name, label]) => <KpiCard key={name} name={name} label={label} metric={summary.data.metrics[name]} selected={kpi === name} onSelect={() => setKpi(name)} />)}</div>
         {summary.data.notices?.map((notice) => <p className="business-warning" role="status" key={notice}>{notice}</p>)}
         {summary.data.metrics.totalSalesVolume.actualStatus === "NO_RECORDED_TRANSACTIONS" && <p role="status">No transactions recorded for the selected filters and period.</p>}
-        <label className="business-kpi-select">Chart metric<select value={kpi} onChange={(e) => setKpi(e.target.value)}>{Object.entries(KPI_NAMES).map(([name, label]) => <option key={name} value={name}>{label}</option>)}</select></label>
-        <div className="business-charts">
-          <article><h2>Expected vs Actual</h2><ChartNotice metric={summary.data.metrics[kpi]} /><div className="business-chart"><ResponsiveContainer width="100%" height="100%"><BarChart data={single}><CartesianGrid strokeDasharray="3 3" stroke="#e5eaf1" vertical={false} /><XAxis dataKey="name" /><YAxis /><Tooltip content={<KpiTooltip kpi={kpi} />} /><Legend /><Bar dataKey="actual" name="Actual" fill="#075acd" isAnimationActive={false} /><Bar dataKey="expected" name="Expected" fill="#a8c7f4" isAnimationActive={false} /></BarChart></ResponsiveContainer></div></article>
-          <article><h2>Annual trend {chosen.year}</h2>{trends.isPending && <CoreLoadingState title="Loading trends" />}<div className="business-chart"><ResponsiveContainer width="100%" height="100%"><LineChart data={chartData}><CartesianGrid strokeDasharray="3 3" stroke="#e5eaf1" vertical={false} /><XAxis dataKey="name" /><YAxis /><Tooltip content={<KpiTooltip kpi={kpi} />} /><Legend /><Line type="linear" dataKey="actual" name="Actual" stroke="#075acd" connectNulls={false} isAnimationActive={false} /><Line type="linear" dataKey="expected" name="Expected" stroke="#a8c7f4" connectNulls={false} isAnimationActive={false} /></LineChart></ResponsiveContainer></div></article>
-        </div>
+        {insights.isPending && <CoreLoadingState title="Loading insights" />}
+        <BusinessInsights insights={insights.isError ? undefined : insights.data} targets={summary.data.metrics} trend={
+          <article className="insight-panel">
+            <header className="insight-panel__header">
+              <h2>Target trend {chosen.year}</h2>
+              <CoreSelect className="insight-metric" aria-label="Chart metric" value={kpi} onChange={setKpi} options={Object.entries(KPI_NAMES).map(([value, label]) => ({ value, label }))} />
+            </header>
+            {trends.isPending && <CoreLoadingState title="Loading trends" />}
+            <div className="business-chart"><ResponsiveContainer width="100%" height="100%"><LineChart data={chartData}><CartesianGrid strokeDasharray="3 3" stroke="#e5eaf1" vertical={false} /><XAxis dataKey="name" /><YAxis /><Tooltip content={<KpiTooltip kpi={kpi} />} /><Legend /><Line type="linear" dataKey="actual" name="Actual" stroke={KPI_STYLE[kpi].color} strokeWidth={2} connectNulls={false} isAnimationActive={false} /><Line type="linear" dataKey="expected" name="Expected" stroke="#a8c7f4" connectNulls={false} isAnimationActive={false} /></LineChart></ResponsiveContainer></div>
+          </article>} />
         {comparison.data && (comparison.data.byTenant.length > 0 || comparison.data.byProposition.length > 0)
           && <BreakdownTable comparison={comparison.data} kpi={kpi} options={options.data} />}
         <p className="business-sync">Last updated: {summary.data.lastUpdatedAt ? new Date(summary.data.lastUpdatedAt).toLocaleString("en-US") : "Not available"}.</p>
@@ -81,27 +86,51 @@ function DashboardWorkspace({ scope }) {
     </>}
   </section>;
 }
+const KPI_STYLE = {
+  revenue: { color: "#075acd", Icon: FiDollarSign },
+  totalSalesVolume: { color: "#7c3aed", Icon: FiShoppingBag },
+  profit: { color: "#15803d", Icon: FiTrendingUp },
+  platformCost: { color: "#d97706", Icon: FiCreditCard },
+};
+const oneDecimal = (value) => Number(Number(value).toFixed(1));
+/** Achievement ring. For costs the percentage is budget used, so going over 100% is the bad side. */
+function ProgressRing({ percent, cost }) {
+  const value = Number(percent), shown = useCountUp(percent);
+  const tone = cost ? (value <= 100 ? "good" : "bad") : value >= 100 ? "good" : value >= 80 ? "near" : "bad";
+  return <div className={`kpi-ring kpi-ring--${tone}`}>
+    <svg viewBox="0 0 36 36" aria-hidden="true">
+      <circle className="kpi-ring__track" cx="18" cy="18" r="15.9155" />
+      <circle className="kpi-ring__value" cx="18" cy="18" r="15.9155" strokeDasharray={`${Math.max(0, Math.min(100, value))} 100`} />
+    </svg>
+    <span className="kpi-ring__text"><b>{oneDecimal(shown)}%</b><small>{cost ? "of budget" : "of target"}</small></span>
+  </div>;
+}
 export function KpiCard({ name, label, metric, selected = false, onSelect }) {
   const missing = metric.actual == null;
   const cost = name.endsWith("Cost");
   const favorable = metric.variance == null ? "neutral" : (cost ? Number(metric.variance) <= 0 : Number(metric.variance) >= 0) ? "favorable" : "unfavorable";
-  return <article className={`business-card${selected ? " business-card--selected" : ""}`} data-testid={`kpi-${name}`}
+  const { color, Icon } = KPI_STYLE[name] || KPI_STYLE.revenue;
+  const actual = useCountUp(metric.actual);
+  return <article className={`business-card${selected ? " business-card--selected" : ""}`} data-testid={`kpi-${name}`} style={{ "--kpi": color }}
     role={onSelect ? "button" : undefined} tabIndex={onSelect ? 0 : undefined} aria-pressed={onSelect ? selected : undefined}
     aria-label={onSelect ? label : undefined} onClick={onSelect} onKeyDown={(event) => {
       if (onSelect && ["Enter", " "].includes(event.key)) { event.preventDefault(); onSelect(); }
     }}>
-    <h2>{label}</h2><strong>{formatDashboardValue(metric.actual, metric.unit)}</strong>
-    <p>Expected: {expectedLabel(metric)}</p>
-    <p className={`business-${favorable}`}>Variance: {metric.variance == null ? "Not enough data to compare" : formatDashboardValue(metric.variance, metric.unit)}</p>
-    {metric.variancePercent != null && <p>Variance %: {metric.variancePercent}%</p>}
-    {metric.achievementPercent != null && <p>Achievement: {metric.achievementPercent}%</p>}
+    <header className="kpi-header"><span className="kpi-icon" aria-hidden="true"><Icon /></span><h2>{label}</h2>
+      {metric.achievementPercent != null && <ProgressRing percent={metric.achievementPercent} cost={cost} />}
+    </header>
+    <div className="kpi-figures">
+        <strong>{missing ? "—" : formatDashboardValue(actual, metric.unit)}</strong>
+        {metric.variance == null
+          ? <p className="business-neutral">Variance: Not enough data to compare</p>
+          : <p className={`kpi-badge business-${favorable}`}>Variance: {formatDashboardValue(metric.variance, metric.unit)}{metric.variancePercent != null && ` (${oneDecimal(metric.variancePercent)}%)`}</p>}
+    </div>
+    <p className="business-neutral">Expected: {expectedLabel(metric)}</p>
+    {!cost && Number(metric.achievementPercent) >= 100 && <p className="kpi-reached">🎯 Target reached</p>}
     {cost && <small>Budget comparison</small>}
     {missing && metric.actualStatus === "INCOMPLETE" && <p className="business-warning">Insufficient data · {metric.coveredInvoices}/{metric.totalInvoices} invoices with verified data</p>}
     {metric.actualStatus === "NO_RECORDED_TRANSACTIONS" && <small>No transactions recorded</small>}
   </article>;
-}
-function ChartNotice({ metric }) {
-  return <p className="business-sync">{metric.actual == null ? "Insufficient actual data. " : ""}{metric.expected == null ? expectedLabel(metric) : "Comparisons use the same period and currency."}</p>;
 }
 function KpiTooltip({ active, payload, kpi }) {
   const metric = payload?.[0]?.payload?.row?.metrics[kpi];

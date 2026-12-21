@@ -2,7 +2,7 @@ import { FeedbackMessage } from "../../../components/FeedbackMessage.jsx";
 import { CoreLoadingState } from "@thinh-17/fe-core";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { CoreCard, CoreModal, CoreTable } from "@thinh-17/fe-core";
+import { CoreCard, CoreModal, CoreSelect, CoreTable } from "@thinh-17/fe-core";
 import { CoreButton } from "@thinh-17/fe-core";
 import { PageHeader as CorePageHeader } from "../../../components/PageHeader.jsx";
 import { useAuthStore } from "../../auth/store/authStore.js";
@@ -14,6 +14,7 @@ import { canAccessManager } from "../../dashboard/lib/dashboardAccess.js";
 import { DashboardAccessDenied, DashboardNoAccess } from "../../dashboard/components/DashboardAccessDenied.jsx";
 import { invoiceMoney, invoiceDate, invoiceLines, invoiceError } from "../lib/invoice.lib.js";
 import { invoiceTenantSelection, invoicePropositions, invoiceDetailView } from "../lib/invoiceDashboardAdapter.js";
+import { shortId } from "../../../lib/shortId.js";
 import "./invoice.css";
 
 export function InvoiceListPage() {
@@ -47,13 +48,16 @@ function InvoiceWorkspace({ scope }) {
     return <DashboardAccessDenied title="Invoice" />;
   if (tenants.isError || !tenants.data?.length) return <section className="invoice-page"><CorePageHeader title="Invoice" />
     <FeedbackMessage tone="warning" error={tenants.error}>{tenants.isError ? invoiceError(tenants.error) : "You do not have permission to access this dashboard."}</FeedbackMessage></section>;
+  const storeName = (tenantId) => tenants.data.find((tenant) => tenant.id === tenantId)?.name ?? "—";
   const columns = [
-    { header: "Invoice ID", accessorKey: "id" },
+    // No handler of its own: the click (mouse or keyboard) bubbles to the row.
+    { header: "Invoice ID", accessorKey: "id", cell: ({ getValue }) =>
+      <button type="button" className="invoice-row-open" title={getValue()}>{shortId(getValue())}</button> },
+    { header: "Store", accessorKey: "tenantId", cell: ({ getValue }) => storeName(getValue()) },
     { header: "Received time", accessorKey: "receivedAt", cell: ({ getValue }) => invoiceDate(getValue()) },
-    { header: "Proposition", accessorKey: "propositions", cell: ({ row }) => invoicePropositions(row.original) },
+    { header: "Proposition", accessorKey: "propositions", cell: ({ row }) =>
+      row.original.propositions?.map((p) => p.name || p.id).join(", ") || invoicePropositions(row.original) },
     { header: "Total amount", accessorKey: "totalAmount", cell: ({ row }) => invoiceMoney(row.original.totalAmount, row.original.currency) },
-    { id: "actions", header: "Details", cell: ({ row }) =>
-      <CoreButton size="sm" variant="secondary" onClick={() => setSelected(row.original)}>View</CoreButton> },
   ];
   return <section className="invoice-page">
     <CorePageHeader title="Invoice" description="Invoices for authorized tenants, newest first."
@@ -64,12 +68,14 @@ function InvoiceWorkspace({ scope }) {
     {selection && <>
     <div className="invoice-toolbar">
       <span>{list.data ? `${list.data.totalElements ?? 0} invoices` : list.isPending ? <CoreLoadingState variant="inline" title="Loading invoices" /> : "Invoices unavailable"}</span>
-      <label>Rows per page <select value={size} onChange={(event) => { setSize(Number(event.target.value)); setPage(0); }}>
-        {[20, 50, 100].map((value) => <option key={value} value={value}>{value}</option>)}
-      </select></label>
+      <div className="invoice-page-size"><span>Rows per page</span>
+        <CoreSelect aria-label="Rows per page" value={size} onChange={(value) => { setSize(value); setPage(0); }}
+          options={[20, 50, 100].map((value) => ({ value, label: String(value) }))} />
+      </div>
     </div>
     {list.error?.response?.status === 403 ? <DashboardNoAccess /> : list.isError ? <FeedbackMessage error={list.error}>{invoiceError(list.error)}</FeedbackMessage> :
-      <CoreCard><CoreTable columns={columns} data={list.data?.content ?? []} loading={list.isPending}
+      <CoreCard className="invoice-list"><CoreTable columns={columns} data={list.data?.content ?? []} loading={list.isPending}
+        onRowClick={setSelected}
         page={page} pageSize={size} totalElements={list.data?.totalElements ?? 0} onPageChange={setPage}
         emptyTitle="No invoices yet" emptyDescription="Successfully received invoices will appear here." /></CoreCard>}
     </>}
